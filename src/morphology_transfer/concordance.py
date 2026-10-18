@@ -51,12 +51,27 @@ def consensus(features: np.ndarray, groups: np.ndarray) -> tuple[np.ndarray, np.
     return med.index.to_numpy(), med.to_numpy()
 
 
+def specific_part(cons: np.ndarray) -> np.ndarray:
+    """Remove the context-wide generic response from each consensus (leave-one-out mean of the others).
+
+    For perturbation i the generic response is the mean consensus of all other perturbations in the same
+    context, so the item itself never contributes to what is subtracted from it.
+    """
+    cons = np.asarray(cons, dtype=float)
+    n = len(cons)
+    if n < 3:
+        return cons.copy()
+    total = cons.sum(axis=0, keepdims=True)
+    return cons - (total - cons) / (n - 1)
+
+
 def replicate_ceiling(
     features: np.ndarray,
     groups: np.ndarray,
     blocks: np.ndarray,
     n_splits: int = 20,
     seed: int = 20261018,
+    remove_generic: bool = False,
 ) -> pd.DataFrame:
     """Within-context replicate ceiling per group.
 
@@ -80,8 +95,11 @@ def replicate_ceiling(
         g1, c1 = consensus(features[mask], groups[mask])
         g2, c2 = consensus(features[~mask], groups[~mask])
         common, i1, i2 = np.intersect1d(g1, g2, return_indices=True)
-        cos = cosine(c1[i1], c2[i2])
-        pear = pearson_rows(c1[i1], c2[i2])
+        h1, h2 = c1[i1], c2[i2]
+        if remove_generic:
+            h1, h2 = specific_part(h1), specific_part(h2)
+        cos = cosine(h1, h2)
+        pear = pearson_rows(h1, h2)
         for g, c, p in zip(common, cos, pear, strict=True):
             records.setdefault(g, []).append((c, p))
     rows = [

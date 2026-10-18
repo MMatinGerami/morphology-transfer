@@ -64,6 +64,13 @@ def analyse_context(df: pd.DataFrame, feats: list[str], line: str, time: int, n_
     ceil = cc.replicate_ceiling(
         trt[feats].to_numpy(), trt.pert_id.to_numpy(), trt.Metadata_Plate.to_numpy(), seed=SEED
     )
+    ceil_spec = cc.replicate_ceiling(
+        trt[feats].to_numpy(),
+        trt.pert_id.to_numpy(),
+        trt.Metadata_Plate.to_numpy(),
+        seed=SEED,
+        remove_generic=True,
+    )
     act = cc.activity_map(
         sub[feats].to_numpy(),
         sub.pert_id.to_numpy(),
@@ -77,6 +84,8 @@ def analyse_context(df: pd.DataFrame, feats: list[str], line: str, time: int, n_
         "ids": ids,
         "cons": cons,
         "ceiling": ceil,
+        "ceiling_specific": ceil_spec,
+        "cons_specific": cc.specific_part(cons),
         "activity": act,
         "norm": norm,
         "rel_count": relative_cell_count(sub),
@@ -143,6 +152,19 @@ def main() -> None:
             res["cosine_noise_corrected"] = cc.noise_corrected(
                 res.cosine.to_numpy(), res.ceiling_A549.to_numpy(), res.ceiling_U2OS.to_numpy()
             )
+            spec = cc.cross_context(a["ids"], a["cons_specific"], u["ids"], u["cons_specific"])
+            res["cosine_specific"] = spec.cosine.reindex(res.index)
+            res["null_mean_specific"] = spec.null_mean.reindex(res.index)
+            res["p_empirical_specific"] = spec.p_empirical.reindex(res.index)
+            res["rank_a_to_b_specific"] = spec.rank_a_to_b.reindex(res.index)
+            res["rank_b_to_a_specific"] = spec.rank_b_to_a.reindex(res.index)
+            res["ceiling_specific_A549"] = a["ceiling_specific"].ceiling_cosine.reindex(res.index)
+            res["ceiling_specific_U2OS"] = u["ceiling_specific"].ceiling_cosine.reindex(res.index)
+            res["cosine_specific_noise_corrected"] = cc.noise_corrected(
+                res.cosine_specific.to_numpy(),
+                res.ceiling_specific_A549.to_numpy(),
+                res.ceiling_specific_U2OS.to_numpy(),
+            )
             res["mAP_A549"] = a["activity"].mAP.reindex(res.index)
             res["mAP_U2OS"] = u["activity"].mAP.reindex(res.index)
             res["active_A549"] = (a["activity"].p_perm < 0.05).reindex(res.index)
@@ -169,7 +191,7 @@ def main() -> None:
                     v, b = v[mask], b[mask]
                 if np.isfinite(v).sum() < 3:
                     return
-                stat = np.nanmean if stat_name.startswith("fraction") else np.nanmedian
+                stat = np.nanmean if "fraction" in stat_name else np.nanmedian
                 est, lo, hi = cc.bootstrap_ci(v, b, stat=stat, n_boot=n_boot, seed=SEED)
                 summary.append(
                     {
@@ -193,6 +215,44 @@ def main() -> None:
                 both_active.to_numpy(),
             )
             add("null_cosine_mean_median", res.null_mean)
+            add("specific_cross_line_cosine_median", res.cosine_specific)
+            add("specific_cross_line_cosine_median_both_active", res.cosine_specific, both_active.to_numpy())
+            add("specific_null_cosine_mean_median", res.null_mean_specific)
+            add("specific_cross_line_cosine_noise_corrected_median", res.cosine_specific_noise_corrected)
+            add(
+                "specific_cross_line_cosine_noise_corrected_median_both_active",
+                res.cosine_specific_noise_corrected,
+                both_active.to_numpy(),
+            )
+            add("specific_fraction_p<0.05", (res.p_empirical_specific < 0.05).astype(float))
+            add(
+                "specific_fraction_p<0.05_both_active",
+                (res.p_empirical_specific < 0.05).astype(float),
+                both_active.to_numpy(),
+            )
+            for direction, col in (("A549_to_U2OS", "rank_a_to_b_specific"), ("U2OS_to_A549", "rank_b_to_a_specific")):
+                rs = cc.retrieval_summary(res[col].to_numpy(), int(res.n_candidates.iloc[0]))
+                for k, v in rs.items():
+                    summary.append(
+                        {
+                            "perturbation_type": ptype,
+                            "context": f"A549_vs_U2OS_{t}h",
+                            "statistic": f"specific_retrieval_{direction}_{k}",
+                            "value": v,
+                            "n": len(res),
+                        }
+                    )
+            # specific replicate ceilings per context
+            for line, ctxd in (("A549", a), ("U2OS", u)):
+                summary.append(
+                    {
+                        "perturbation_type": ptype,
+                        "context": f"{line}_{t}h",
+                        "statistic": "specific_replicate_ceiling_cosine_median",
+                        "value": float(ctxd["ceiling_specific"].ceiling_cosine.median()),
+                        "n": len(ctxd["ceiling_specific"]),
+                    }
+                )
             add("fraction_p<0.05", (res.p_empirical < 0.05).astype(float))
             add(
                 "fraction_p<0.05_both_active", (res.p_empirical < 0.05).astype(float), both_active.to_numpy()
@@ -256,6 +316,25 @@ def main() -> None:
                 }
             )
 
+        # A2(iii): anomaly-matched sensitivity, compounds 48 h, U2OS anomaly-free plates only
+        if ptype == "compound":
+            sub = df[(df.Metadata_Cell_type == "U2OS") & (df.Metadata_Time == 48) & (df.Metadata_Anomaly == "none")]
+            trt = sub[sub.pert_id.notna()]
+            ids_u, cons_u = cc.consensus(trt[feats].to_numpy(), trt.pert_id.to_numpy())
+            a = contexts[("compound", "A549", 48)]
+            sens = cc.cross_context(a["ids"], a["cons"], ids_u, cons_u)
+            rs = cc.retrieval_summary(sens.rank_a_to_b.to_numpy(), int(sens.n_candidates.iloc[0]))
+            for name, val in (
+                ("anomaly_free_cross_line_cosine_median", float(sens.cosine.median())),
+                ("anomaly_free_fraction_p<0.05", float((sens.p_empirical < 0.05).mean())),
+                ("anomaly_free_retrieval_A549_to_U2OS_top10", rs["top10"]),
+                ("anomaly_free_retrieval_A549_to_U2OS_mAP", rs["mAP"]),
+                ("anomaly_free_n_U2OS_plates", float(sub.Metadata_Plate.nunique())),
+            ):
+                summary.append(
+                    {"perturbation_type": ptype, "context": "A549_vs_U2OS_48h", "statistic": name, "value": val, "n": len(sens)}
+                )
+
         # Q7 time effect within each line
         t1, t2 = times
         for line in LINES:
@@ -276,7 +355,7 @@ def main() -> None:
                 ("fraction_p<0.05", (rt.p_empirical < 0.05).astype(float)),
             ):
                 v = vals.to_numpy(dtype=float)
-                stat = np.nanmean if name.startswith("fraction") else np.nanmedian
+                stat = np.nanmean if "fraction" in name else np.nanmedian
                 est, lo, hi = cc.bootstrap_ci(v, blocks, stat=stat, n_boot=n_boot, seed=SEED)
                 summary.append(
                     {

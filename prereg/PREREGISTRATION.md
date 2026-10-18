@@ -133,3 +133,20 @@ by this; the noise-corrected "conserved fraction" is the quantity that needs the
 two Mitotracker plates. Q2 and Q4 are recomputed with U2OS restricted to its two anomaly-free plates.
 (iv) The noise-correction floor of 0.05 is too low to be stable for ORFs (ceilings 0.38 to 0.49): ORF
 noise-corrected values are reported but flagged, and the ORF arm is not used for any decision rule.
+
+A3 (2026-10-18, after the second Stage A run). The leave-one-out generic removal of A2(ii) has an
+artefact for compounds: inactive compounds (about 20 to 25% of the set) become "minus generic" after
+centring, and because the generic responses of the two lines are correlated, mismatched pairs of inactive
+compounds acquire positive cosine (specific-part null mean 0.22 to 0.23 for compounds, against 0.000 for
+CRISPR, where every knockout is active). Decision: the decomposition is used as the primary exploratory
+analysis for CRISPR only (where the null is centred on zero), and reported for compounds with this caveat;
+the compound conclusions rest on the pre-registered raw analysis, whose mismatched null is 0.02 to 0.04.
+Also fixed: the mean statistic for fraction rows is now applied to every row whose name contains
+"fraction" (the A2 fix had missed the specific_* rows).
+Pre-specified before running scripts/03_pilot_biology.py (exploratory): (a) target expression: a compound
+is "target-expressed in both lines" if at least one annotated target has HPA nTPM >= 1 in both A549 and
+U2OS; expectation: higher cross-line cosine and lower empirical p for that group than for compounds with
+no target expressed in at least one line. (b) Mechanism classes assigned by keyword rules on the
+annotated target genes (tubulin, HDAC, proteasome, topoisomerase/DNA, mitotic and cell-cycle kinases,
+PI3K/mTOR/AKT, other kinases, GPCR, ion channel, nuclear receptor, enzyme/other); expectation: broad
+antiproliferative classes transfer best, GPCR and ion-channel ligands worst.
