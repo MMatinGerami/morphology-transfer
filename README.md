@@ -173,6 +173,36 @@ feature-space artefact.
 *Figure 4. Same compounds, same named features: what a change of laboratory, of cell line, of year, or all
 three does to a compound's signature. Right, divided by the replicate ceiling.*
 
+### Stage C, part 2: can harmonisation recover compound identity across laboratories, and across lines?
+
+Benchmark on the same panel (11 laboratories, 302 compounds, 589 named features, plus the pilot's A549
+and U2OS as two more contexts). Five folds over compounds, blocked by scaffold; supervised methods are
+fitted on the training compounds only ("bridge compounds"), and every method is scored on the held-out
+compounds: the fraction that match themselves across contexts beyond the mismatched null (`scripts/23`,
+prereg C4 to C7). Matched cosine alone is not a valid criterion here: Harmony raises it to 0.69 while
+identity matching stays at 37%, because it pulls all laboratories together regardless of compound.
+
+| Held-out compounds matching beyond chance | Same line, other lab (55 lab pairs) | Same lab, other line (pilot) | Other lab and other line |
+|---|---|---|---|
+| Within-laboratory ceiling (split-half) | 85% | | |
+| No correction (per-plate DMSO standardisation) | 34% | 37% | 15% |
+| Best label-free (sphering on DMSO; Harmony 37%) | 40% | 41% | 16% |
+| Orthogonal Procrustes on bridge compounds | 48% | **52%** | **20%** |
+| Contrastive alignment on bridge compounds (InfoNCE, linear encoders) | **71%** (top-10 retrieval 85%, chance 17%) | 35% | 20% |
+| Gain of best supervised over best label-free (95% CI) | +30 (28 to 33) | +10 (4 to 17) | +4 (1 to 7) |
+
+Reading: a laboratory change is largely a measurement problem, and a bridge plate of shared compounds
+plus a contrastive alignment removes most of it on compounds the aligner never saw (34% to 71%, against
+a ceiling of 85%), where label-free batch correction does not (40%). A cell-line change is not: the same
+bridge alignment gains 10 points across lines and 4 points when laboratory and line change together.
+What is lost across cell lines is biology, which is exactly the part a model has to predict rather than
+correct. This is the modelling target for the internship.
+
+<p align="center"><img src="results/figures/fig14_harmonisation.png" width="95%"></p>
+
+*Figure 5. Harmonisation benchmark on held-out compounds. Right: fraction of compounds matching
+themselves across contexts beyond chance, by method and by kind of context change.*
+
 ### Limitations of Stage B
 
 Time points differ (JUMP and LINCS 48 h, RxRx3 unknown), the JUMP assembled profiles are already

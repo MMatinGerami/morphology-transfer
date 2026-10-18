@@ -282,3 +282,66 @@ against 34% for the same compounds across lines inside the pilot; pilot A549 vs 
 other laboratory and year) gives 0.08 and 13%. The near-chance cross-dataset result of Stage B is therefore
 not a feature-space artefact. Source_9 is an outlier (within-source ceiling 0.35, site concordance 0.01)
 and is flagged; results are reported with it included, as pre-specified.
+
+## Stage C pre-registration, part 2: harmonisation benchmark (added 2026-10-18 before running it)
+
+Positioning: Arevalo et al. (Nat Commun 2024) benchmarked label-free batch correction on JUMP and found
+Harmony best. Nobody has (i) expressed what remains after correction in units comparable to the
+cell-line effect, or (ii) tested whether a bridge-plate (shared compounds) alignment generalises to
+compounds not on the bridge. This part does both on the Target-2 panel (11 sources, 302 compounds, 589
+named features, per-plate DMSO standardisation as input).
+
+### C4. Design
+Splits: 5 folds over compounds, blocked by Bemis-Murcko scaffold, seed 20261018. Supervised methods are
+fitted on training-fold compounds only; every method is evaluated on test-fold compounds only, so that
+"matching" is always measured on compounds the aligner never saw as labelled pairs.
+Evaluation (per source pair, median over the 55 pairs, then pooled over folds): matched cosine of test
+compounds; fraction matching beyond chance (null = mismatched test-compound pairs); top-10 retrieval among
+test compounds; all divided where stated by the within-source replicate ceiling.
+Methods:
+ U0 none (per-plate DMSO standardisation only; the Stage C part 1 numbers);
+ U1 per-source standardisation on all wells (mean, sd);
+ U2 per-source sphering: PCA whitening fitted on the source's DMSO wells (typical variation normalisation);
+ U3 Harmony on well profiles with source as batch (harmonypy, default parameters), label-free but
+    transductive (it sees test compounds' wells without labels, as in Arevalo et al.);
+ S1 orthogonal Procrustes from each source to source_4 (the Broad, the largest producer), fitted on the
+    training compounds' consensus vectors;
+ S2 ridge map to source_4, same fitting;
+ S3 contrastive alignment: one linear encoder per source into a 64-d space, trained with InfoNCE where
+    the positives are wells of the same training compound in different sources, 30 epochs, Adam 1e-3,
+    temperature 0.1, on Apple MPS when available; test compounds are embedded with the fitted encoders.
+Cross-line extension: the pilot A549 and U2OS contexts are added as two further "sources" (same 302
+compounds), and the same metrics are reported for the pairs (pilot A549, each JUMP source) to see whether
+alignment learned on the bridge compounds transfers a cell-line change as well as a laboratory change.
+### C5. Decision rules
+H11: the best label-free method (U1 to U3) raises the cross-source matched cosine above U0 but remains
+below the within-source ceiling (median noise-corrected value below 0.8).
+H12: at least one supervised bridge-plate method (S1 to S3) gives a higher test-compound matched cosine
+than the best label-free method, with a paired 95% bootstrap CI over compounds excluding zero.
+H13 (reported, no rule): whether the supervised gain also appears for the cross-line pairs.
+
+C6 (2026-10-18, after a quick 2-fold run of the harmonisation benchmark, before the full run). The
+quick run showed that matched cosine is not a valid criterion for H11 and H12 on its own: Harmony raised
+the matched cosine of held-out compounds to 0.69 while their chance-corrected matching stayed at 38%,
+because it pulls all sources together and inflates matched and mismatched cosines alike; sphering did the
+opposite (cosine 0.08, matching 42%). Amendment: the decisive criterion for H11 and H12 is the fraction of
+held-out compounds matching themselves beyond the mismatched null (p < 0.05), with top-10 retrieval and
+its chance level reported next to it; matched cosine is reported but not used for the decision. The
+paired-difference rule for H12 is applied to the per-compound matching indicator (mean difference, 95%
+bootstrap CI over compounds, scaffold-blocked).
+
+C7 (2026-10-18, verdicts of the full harmonisation benchmark, 5 scaffold-blocked folds).
+Within-source matching ceiling (split-half, same laboratory): 85% of compounds match beyond chance.
+Lab pairs (same U2OS line, 11 laboratories), held-out compounds: U0 34%, U1 33%, U2 sphering 40%,
+U3 Harmony 37% (its matched cosine 0.69 is non-specific, see C6); S1 Procrustes 48%, S2 ridge 37%,
+S3 contrastive 71% (top-10 85%, chance 17%). H11 supported: the best label-free method improves on U0 but
+stays far below the ceiling. H12 supported: S3 minus best label-free = +30 points (95% CI 28 to 33).
+Line pair (pilot A549 vs U2OS, same laboratory): U0 37%, best label-free 41%, Procrustes 52% (+10, CI 4
+to 17), contrastive 35% (the two pilot contexts have four plates each; the linear encoders are under-
+trained). Lab x line (pilot A549 vs JUMP sources): U0 15%, best 20% (+4, CI 1 to 7). Lab and year, same
+line (pilot U2OS vs JUMP sources): 24% to 29% (+4). H13: the supervised gain is large for a laboratory
+change, modest for a line change, and nearly absent when both change: the cell-line part of the loss is
+not removed by bridge-compound alignment, consistent with it being biology rather than measurement.
+Caveats: the contrastive encoders are linear and per source; test compounds are structurally distinct by
+scaffold blocking but come from the same 302-compound Target set, so generalisation to a wider chemistry
+is untested; values clipped at |z| <= 50 (0.3% of entries) before all methods.
