@@ -143,6 +143,36 @@ and the first transferable quantities are activity and mechanism class, not feat
 
 *Figure 3. Site effect versus line effect on the same compounds.*
 
+### Stage C, part 1: the same comparison done properly
+
+Self-criticism of the table above: the site effect used JUMP's batch-corrected, anonymised features and the
+line effect used the pilot's raw features, so the two cosines were not comparable. Fix: the raw profiles
+of all 141 JUMP-Target-2 plates (11 laboratories, U2OS, 48 h) were downloaded and processed with the
+pilot's recipe (per-plate robust standardisation on DMSO, no cross-plate correction), and every
+comparison below uses the same 227 compounds and the same 589 named CellProfiler features
+(`scripts/20` to `22`, prereg C1 to C3).
+
+| Same compound, measured in | Median cosine | Noise-corrected | Matching beyond chance |
+|---|---|---|---|
+| Same lab, other cell line (pilot, A549 vs U2OS) | **0.35** (0.30 to 0.38) | 0.54 | 45% |
+| Same cell line, other lab (JUMP sources, U2OS) | **0.20** (0.18 to 0.22) | 0.33 | 32% (mean over 55 lab pairs) |
+| Same cell line, same lab, one year apart (Broad pilot vs Broad JUMP) | 0.25 | | |
+| Same cell line, other lab, other year (pilot U2OS vs JUMP sources) | 0.13 | 0.26 | |
+| Other lab, other line, other year (pilot A549 vs JUMP sources) | **0.10** (0.08 to 0.12) | 0.14 | |
+
+The paired difference line-minus-site is 0.08 (95% CI 0.05 to 0.13), so a change of cell line costs less
+than a change of laboratory. The two losses compound multiplicatively: the noise-corrected value for both
+changes (0.14) matches the product of the single effects (0.15). With 374 named features shared with
+LINCS, the direct JUMP-U2OS versus LINCS-A549 comparison on 82 compounds gives median cosine 0.04 and
+16% matching beyond chance, against 34% for the same compounds across lines inside the pilot; the same
+line in two laboratories (pilot A549 versus LINCS A549) gives 0.08 and 13%. The Stage B result was not a
+feature-space artefact.
+
+<p align="center"><img src="results/figures/fig12_site_line_apples_to_apples.png" width="90%"></p>
+
+*Figure 4. Same compounds, same named features: what a change of laboratory, of cell line, of year, or all
+three does to a compound's signature. Right, divided by the replicate ceiling.*
+
 ### Limitations of Stage B
 
 Time points differ (JUMP and LINCS 48 h, RxRx3 unknown), the JUMP assembled profiles are already

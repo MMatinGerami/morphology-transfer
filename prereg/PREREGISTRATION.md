@@ -244,3 +244,41 @@ laboratories and feature pipelines, compound identity is largely lost even insid
 phenotypic activity survives. The modelling target for Stage C is therefore cross-laboratory and
 cross-line harmonisation at the level of compounds, with activity and mechanism class as the first
 transferable quantities, not raw feature vectors.
+
+## Stage C pre-registration, part 1 (added 2026-10-18 before any Stage C statistic was computed)
+
+### C1. Apples-to-apples site effect versus line effect
+Self-criticism of Stage B's H5: the site effect used JUMP's assembled, Harmony-corrected, feature-selected
+and anonymised features (737), the line effect used the pilot's 904 raw CellProfiler features in one
+batch. The two cosines are not directly comparable. Fix: download the raw per-plate profiles of all 141
+JUMP-Target-2 plates (full CellProfiler feature set, nine sources, U2OS, 48 h) and process them with the
+pilot's recipe: per plate, robust standardisation (median and MAD) on that plate's DMSO wells; feature
+set = intersection of named features present in all Target-2 plates and in the pilot; no cross-plate
+correction. Then, on the same 302 compounds and the same named features:
+- S_site: per compound, median over source pairs of the matched cosine between source consensuses.
+- S_line: the pilot's matched cosine A549 vs U2OS at 48 h, recomputed on the same feature intersection.
+- S_site_x_line: per compound, median over sources of the cosine between a JUMP source's U2OS consensus
+  and the pilot's A549 consensus (both laboratory and line change).
+- S_lab_pilot: pilot U2OS (Broad, 2020) versus each JUMP source's U2OS (2021 to 2022): same line, different
+  laboratory and year, including the Broad itself as source_4 (same laboratory, different year).
+Decision rule H5' (replaces H5): S_line > S_site if the 95% bootstrap CI (over compounds, scaffold-blocked)
+of the paired difference excludes zero. H10: S_site_x_line is below both S_site and S_line (effects
+compound), and the loss is closer to multiplicative than additive on the noise-corrected scale
+(reported descriptively).
+### C2. Direct named-feature comparison across datasets
+With named CellProfiler features, JUMP-Target-2 (U2OS) and LINCS (A549) share compounds (82) and
+feature names (intersection to be reported); the direct matched cosine and the RSA statistic are both
+reported for those 82 compounds, next to the pilot's values for the same compounds. This tests whether
+the near-chance cross-dataset result of Stage B is due to the feature-space mismatch or to the data.
+
+C3 (2026-10-18, verdicts after running scripts/22_site_vs_line.py; no change to statistics).
+H5' supported: on the same 227 compounds and 589 named features, S_line (0.35; noise-corrected 0.54)
+exceeds S_site (0.20; 0.33); paired difference 0.08, 95% CI 0.05 to 0.13. H10 supported: S_site_x_line
+(0.10; 0.14) is below both, and the noise-corrected value matches the product of the two single effects
+(0.15): the losses compound multiplicatively. S_lab_pilot (pilot U2OS 2020 vs JUMP sources 2021 to 2022,
+same line): 0.13; the Broad against itself a year later: 0.25. C2: with 374 named features and 82 shared
+compounds, JUMP-Target-2 (U2OS) vs LINCS (A549) gives median cosine 0.04 and 16% matching beyond chance,
+against 34% for the same compounds across lines inside the pilot; pilot A549 vs LINCS A549 (same line,
+other laboratory and year) gives 0.08 and 13%. The near-chance cross-dataset result of Stage B is therefore
+not a feature-space artefact. Source_9 is an outlier (within-source ceiling 0.35, site concordance 0.01)
+and is flagged; results are reported with it included, as pre-specified.
