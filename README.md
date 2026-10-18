@@ -216,6 +216,26 @@ through a basal descriptor, and a few hundred paired compounds are not enough to
 in-context, whereas 2,444 were (section 6). That is the problem the internship addresses and the data it
 needs: several lines with thousands of shared compounds, in one laboratory or bridge-aligned.
 
+### 8. The statistics checked against known truth
+
+A simulator (`src/morphology_transfer/simulator.py`, `scripts/40`) plants a cross-line transfer, plate-
+position artefacts, a toxicity axis, a generic response and a laboratory feature mixing, and the project's
+statistics are scored against the planted values (ten seeds each):
+
+- Planted transfer 0, 0.3, 0.6, 0.9 is recovered as noise-corrected cosine 0.00, 0.36, 0.71, 1.05, with
+  the mismatched-pair null calibrated at chance (5.7% at zero transfer).
+- A shared-layout position artefact raises the matched cosine of non-transferring compounds from 0.20 to
+  0.84; median polish brings it back to 0.62, removing the row-and-column part and not the per-well part,
+  which is what the real data showed; randomised layouts do not inflate identity.
+- A generic response shared by all compounds halves the apparent transfer (0.39 to 0.07); leave-one-out
+  generic removal restores the planted value exactly (0.38).
+- A toxicity axis alone raises matched cosine but not identity in the simulator; the real count effect
+  is richer than one direction (prereg C9, CRITIQUE phase 5).
+- A laboratory change that fully mixes features drops untreated matching to chance (5%); a Procrustes
+  map fitted on a bridge half restores 99% matching on the other half, at every mixing strength.
+
+The simulator shares no code with the statistics; agreement is a test, not a tautology.
+
 ## What this does and does not show
 
 Shown: in one laboratory about a third of compounds and a fifth of knockouts keep their signature across a

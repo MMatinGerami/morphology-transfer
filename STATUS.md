@@ -20,7 +20,7 @@ Last updated: 2026-10-19
   zero-shot line test (the gap).
 - Ground-truth simulator with scenarios for planted transfer, position artefacts, cell count, generic
   response and laboratory effects, scoring the project's statistics against known truth.
-- Manuscript draft (paper/main.tex) whose numbers are generated from the committed result tables.
+- Manuscript draft (paper/main.tex, builds with latexmk) whose 80 numbers are generated from the committed result tables by scripts/50_paper_numbers.py.
 
 ## Main findings (position-corrected)
 
