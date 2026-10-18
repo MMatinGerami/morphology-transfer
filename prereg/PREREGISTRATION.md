@@ -545,3 +545,35 @@ strong U2OS signatures (44%).
 Sensitivity (C9.21): with the unselected pilot feature variant (5,672 features, no selection step), the
 polished compound results are 33% (24 h) and 31% (48 h) matching against 38% and 34% with the authors'
 selected set; count-residualised 12 to 16%; conclusions unchanged.
+
+## Stage D pre-registration, part 3: a line the model never saw (added 2026-10-19, before computing)
+
+### D4. Zero-shot cell line
+The internship's target is a model that predicts a perturbation's signature in a line it never saw
+perturbed, from that line's basal state. A first, deliberately simple test with the data at hand:
+contexts are FMP U2OS -> FMP HepG2 (EU-OS, 2,444 compounds, same laboratory) and pilot U2OS -> pilot
+A549 (260 compounds, same laboratory), in the named-feature intersection of EU-OS, the Target-2 panel and
+the pilot, polished. The target line is described by its basal DMSO profile relative to U2OS in the same
+laboratory: the vector of mean DMSO-well differences (HepG2 minus U2OS at FMP; A549 minus U2OS in the
+pilot), which needs no perturbation data from the target line.
+Model M1: a network that takes the U2OS signature and the target-line descriptor and outputs the target-
+line signature, trained on the EU-OS pairs only, then applied zero-shot to the pilot's A549 (descriptor
+from the pilot's DMSO wells). Comparators on the same A549 compounds: copy the U2OS signature; the
+EU-OS-trained network applied with the HepG2 descriptor (wrong context); a network trained on the pilot's
+own A549 pairs with scaffold-blocked folds (the in-context upper reference); the A549 split-half ceiling.
+Decision rule H20: M1 beats copying on A549 retrieval (paired difference of the matching indicator, 95%
+CI over compounds excludes zero). H21 (reported): the gap between zero-shot and in-context training, which
+is the size of the problem the internship addresses. With a single training line this test is expected to
+be weak; it is run to establish the gap honestly, not to claim a solution.
+
+D4 verdict (2026-10-19). 452 shared named features, 2,444 EU-OS pairs for training, 256 pilot A549 pairs
+for testing; cosine between the HepG2 and A549 basal descriptors 0.16. A549 held-out matching: copy the
+U2OS signature 31%; zero-shot network with the A549 descriptor 11%; the same network with the wrong
+(HepG2) descriptor 12%; joint few-shot (EU-OS pairs plus the pilot's training folds) 29%; in-context
+network trained on the pilot's own A549 pairs 34%; A549 split-half ceiling 86%. H20 not supported:
+zero-shot is 20 points below copying (95% CI -26 to -14), and the descriptor is ignored. Even in-context
+training on about 200 compounds does not beat copying (+3, -4 to 10), whereas on 2,444 EU-OS compounds
+the same network gained +15. Reading: the line-specific map is learnable only with thousands of paired
+compounds per line pair, and nothing learned on one line pair transfers to another line through a basal
+descriptor. This is the size of the problem the internship addresses, and the data requirement it implies
+(several lines, thousands of compounds each, one laboratory or bridge-aligned laboratories).

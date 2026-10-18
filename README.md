@@ -205,6 +205,17 @@ calibrated.
 
 *Figure 3. Predicting a compound's HepG2 signature from its U2OS signature, held-out compounds.*
 
+### 7. A line the model never saw: the honest gap
+
+Train the same network on U2OS to HepG2 (2,444 EU-OPENSCREEN compounds) with the target line described
+by its basal DMSO profile, and apply it zero-shot to the pilot's A549 (`scripts/33`, prereg D4). Held-out
+A549 matching: copy the U2OS signature 31%; zero-shot network 11% (12% with the wrong descriptor, so the
+descriptor is ignored); few-shot with the pilot's training folds added 29%; a network trained on the
+pilot's own 200 A549 pairs 34%; A549 ceiling 86%. Nothing learned on one line pair transfers to another
+through a basal descriptor, and a few hundred paired compounds are not enough to beat copying even
+in-context, whereas 2,444 were (section 6). That is the problem the internship addresses and the data it
+needs: several lines with thousands of shared compounds, in one laboratory or bridge-aligned.
+
 ## What this does and does not show
 
 Shown: in one laboratory about a third of compounds and a fifth of knockouts keep their signature across a
