@@ -80,9 +80,7 @@ def main() -> None:
         df["Metadata_Anomaly"] = row.Anomaly
         df["Metadata_profile_variant"] = variant
         cc = cell_count_proxy(row.Batch, row.Assay_Plate_Barcode)
-        df["Metadata_cell_count_proxy"] = (
-            df.Metadata_Well.map(cc).to_numpy() if cc is not None else np.nan
-        )
+        df["Metadata_cell_count_proxy"] = df.Metadata_Well.map(cc).to_numpy() if cc is not None else np.nan
         frames.append(df)
 
     pd.DataFrame(variants, columns=["plate", "variant"]).to_csv(

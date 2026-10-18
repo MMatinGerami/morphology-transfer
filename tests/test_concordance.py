@@ -136,7 +136,14 @@ def test_median_polish_removes_row_and_column_effects():
 def test_polish_wells_runs_on_frame():
     rng = np.random.default_rng(9)
     wells = [f"{chr(65 + r)}{c + 1:02d}" for r in range(16) for c in range(24)]
-    df = pd.DataFrame({"Metadata_Plate": "P1", "Metadata_Well": wells, "f1": rng.normal(size=384), "f2": rng.normal(size=384)})
+    df = pd.DataFrame(
+        {
+            "Metadata_Plate": "P1",
+            "Metadata_Well": wells,
+            "f1": rng.normal(size=384),
+            "f2": rng.normal(size=384),
+        }
+    )
     df.loc[df.Metadata_Well.str.startswith("A"), "f1"] += 5
     out = cc.polish_wells(df, ["f1", "f2"])
     assert abs(out.loc[out.Metadata_Well.str.startswith("A"), "f1"].median() - out.f1.median()) < 0.5

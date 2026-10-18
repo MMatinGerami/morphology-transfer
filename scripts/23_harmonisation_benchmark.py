@@ -73,9 +73,7 @@ def u3_harmony(wells: pd.DataFrame, feats, src_col="Metadata_Source", n_pcs=100)
         Z, wells[[src_col]].reset_index(drop=True), [src_col], verbose=False, random_state=SEED
     )
     Zc = ho.Z_corr.T if ho.Z_corr.shape[0] == Z.shape[1] else ho.Z_corr
-    out = (
-        wells[[c for c in wells.columns if c.startswith("Metadata_")]].copy().reset_index(drop=True)
-    )
+    out = wells[[c for c in wells.columns if c.startswith("Metadata_")]].copy().reset_index(drop=True)
     for k in range(Zc.shape[1]):
         out[f"H_{k}"] = np.asarray(Zc)[:, k]
     return out
@@ -124,9 +122,7 @@ def apply_maps(cons, maps):
     return out
 
 
-def s3_contrastive(
-    wells, feats, train_ids, src_col="Metadata_Source", dim=64, epochs=30, quick=False
-):
+def s3_contrastive(wells, feats, train_ids, src_col="Metadata_Source", dim=64, epochs=30, quick=False):
     import torch
     import torch.nn.functional as F
 
@@ -160,7 +156,9 @@ def s3_contrastive(
             diff_src = src[idx][:, None] != src[idx][None, :]
             pos = same_comp & diff_src
             eye = torch.eye(len(idx), dtype=torch.bool, device=device)
-            same_src_same_comp = same_comp & ~diff_src & ~eye  # replicate wells in the same source: neither positive nor negative
+            same_src_same_comp = (
+                same_comp & ~diff_src & ~eye
+            )  # replicate wells in the same source: neither positive nor negative
             sim = sim.masked_fill(eye | same_src_same_comp, -1e9)
             logp = sim - torch.logsumexp(sim, dim=1, keepdim=True)
             has_pos = pos.any(1)
@@ -212,15 +210,11 @@ def main():
     feats = feats_of(panel)
     pilot = pd.read_parquet(PROC / "pilot_wells_compound.parquet")
     pilot = pilot[(pilot.Metadata_Cell_line == "Parental") & (pilot.Metadata_Time == 48)].copy()
-    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(
-        pilot.Metadata_pert_type == "trt"
-    )
+    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(pilot.Metadata_pert_type == "trt")
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
     pilot["Metadata_Source"] = "pilot_" + pilot.Metadata_Cell_type
     feats = [f for f in feats if f in pilot.columns and pilot[f].notna().all()]
-    keep_src = [
-        s for s, g in panel.groupby("Metadata_Source") if g.Metadata_ik14.nunique() >= MIN_COMPOUNDS
-    ]
+    keep_src = [s for s, g in panel.groupby("Metadata_Source") if g.Metadata_ik14.nunique() >= MIN_COMPOUNDS]
     meta_cols = [
         "Metadata_Source",
         "Metadata_Plate",
@@ -244,9 +238,7 @@ def main():
         f"dropped {n_before - len(wells)} wells with missing or infinite features; clipped {n_clipped} values to |z| <= 50"
     )
     jump_sources = sorted(keep_src)
-    print(
-        f"{len(wells)} wells, {len(feats)} features, sources: {jump_sources + list(PILOT_SOURCES)}"
-    )
+    print(f"{len(wells)} wells, {len(feats)} features, sources: {jump_sources + list(PILOT_SOURCES)}")
 
     key = pd.read_csv(PROC / "stage_b" / "compounds.csv").set_index("ik14")
     ids_all = np.array(sorted(wells.Metadata_ik14.dropna().unique()))
@@ -267,16 +259,12 @@ def main():
 
     results = []
     n_folds = 2 if args.quick else 5
-    for fold, (train, test) in enumerate(
-        GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)
-    ):
+    for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         train_ids, test_ids = ids_all[train], ids_all[test]
         for name, (w, f) in transformed.items():
             cons = consensus_by_source(w, f)
             results.append(
-                evaluate(cons, test_ids, jump_sources, jump_sources, name).assign(
-                    fold=fold, pair_type="lab"
-                )
+                evaluate(cons, test_ids, jump_sources, jump_sources, name).assign(fold=fold, pair_type="lab")
             )
             results.append(
                 evaluate(cons, test_ids, ["pilot_A549"], jump_sources, name).assign(
@@ -369,9 +357,7 @@ def main():
                 }
             )
     ceil_match = pd.DataFrame(ceil_match)
-    ceil_match.to_csv(
-        TABLES / f"stage_c_harmonisation_within_source_matching_ceiling{tag}.csv", index=False
-    )
+    ceil_match.to_csv(TABLES / f"stage_c_harmonisation_within_source_matching_ceiling{tag}.csv", index=False)
     print(
         "within-source matching ceiling (split-half, all compounds): fraction p<0.05 median over sources "
         f"{ceil_match.groupby('source')['fraction_p<0.05'].median().median():.3f}; top-10 {ceil_match.groupby('source').top10.median().median():.3f} (chance {10 / ceil_match.n.median():.3f})"
@@ -432,9 +418,7 @@ def main():
     # H12: paired difference best supervised minus best label-free on lab pairs
     rows_h12 = []
     for pt in ("lab", "lab_x_line", "line", "lab_pilot"):
-        lab = per_comp[per_comp.pair_type == pt].pivot(
-            index="group", columns="method", values="frac_p"
-        )
+        lab = per_comp[per_comp.pair_type == pt].pivot(index="group", columns="method", values="frac_p")
         # C9.13: comparisons pre-named in the pre-registration, not selected on the data
         prenamed = {
             "lab": ("S3_contrastive", "U3_harmony"),
@@ -480,11 +464,24 @@ def main():
                 continue
             half = set(rng3.permutation(plates)[: len(plates) // 2])
             m = t.Metadata_Plate.isin(half).to_numpy()
-            r = cc.cross_context(*cc.consensus(t[m][feats].to_numpy(), t[m].Metadata_ik14.to_numpy()), *cc.consensus(t[~m][feats].to_numpy(), t[~m].Metadata_ik14.to_numpy()))
-            ceil_fold.append({"fold": fold, "source": src, "fraction_p<0.05": float((r.p_empirical < 0.05).mean()), "top10": float((r.rank_a_to_b <= 10).mean()), "n": len(r)})
+            r = cc.cross_context(
+                *cc.consensus(t[m][feats].to_numpy(), t[m].Metadata_ik14.to_numpy()),
+                *cc.consensus(t[~m][feats].to_numpy(), t[~m].Metadata_ik14.to_numpy()),
+            )
+            ceil_fold.append(
+                {
+                    "fold": fold,
+                    "source": src,
+                    "fraction_p<0.05": float((r.p_empirical < 0.05).mean()),
+                    "top10": float((r.rank_a_to_b <= 10).mean()),
+                    "n": len(r),
+                }
+            )
     ceil_fold = pd.DataFrame(ceil_fold)
     ceil_fold.to_csv(TABLES / f"stage_c_harmonisation_ceiling_test_folds{tag}.csv", index=False)
-    print(f"within-source matching ceiling on test folds: fraction p<0.05 median {ceil_fold['fraction_p<0.05'].median():.3f}, top-10 {ceil_fold.top10.median():.3f} (candidates about {ceil_fold.n.median():.0f})")
+    print(
+        f"within-source matching ceiling on test folds: fraction p<0.05 median {ceil_fold['fraction_p<0.05'].median():.3f}, top-10 {ceil_fold.top10.median():.3f} (candidates about {ceil_fold.n.median():.0f})"
+    )
     # bootstrap over sources for the lab-pair statistics of the pre-named methods
     lab_pairs = res[res.pair_type == "lab"]
     rows_src = []
@@ -496,7 +493,14 @@ def main():
             pick = rng4.choice(jump_sources, size=len(jump_sources), replace=True)
             sub = rm[rm.source_a.isin(pick) & rm.source_b.isin(pick)]
             vals.append(float((sub.p_empirical < 0.05).mean()))
-        rows_src.append({"method": method, "fraction_p<0.05_point": float((rm.p_empirical < 0.05).mean()), "ci_low_over_sources": float(np.percentile(vals, 2.5)), "ci_high_over_sources": float(np.percentile(vals, 97.5))})
+        rows_src.append(
+            {
+                "method": method,
+                "fraction_p<0.05_point": float((rm.p_empirical < 0.05).mean()),
+                "ci_low_over_sources": float(np.percentile(vals, 2.5)),
+                "ci_high_over_sources": float(np.percentile(vals, 97.5)),
+            }
+        )
     pd.DataFrame(rows_src).to_csv(TABLES / f"stage_c_harmonisation_source_bootstrap{tag}.csv", index=False)
     print(pd.DataFrame(rows_src).round(3).to_string(index=False))
 

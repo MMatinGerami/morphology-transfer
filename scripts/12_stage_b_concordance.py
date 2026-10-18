@@ -205,9 +205,7 @@ def main() -> None:
     site_per["scaffold"] = site_per.index.map(key.scaffold)
     site_per.to_csv(TABLES / "stage_b_site_per_compound.csv")
     add("site_effect_cosine_median", site_per.cosine, site_per.scaffold, "JUMP_U2OS_across_sources")
-    add(
-        "site_effect_null_median", site_per.null_mean, site_per.scaffold, "JUMP_U2OS_across_sources"
-    )
+    add("site_effect_null_median", site_per.null_mean, site_per.scaffold, "JUMP_U2OS_across_sources")
     add(
         "site_effect_fraction_p<0.05",
         site_per.frac_p,
@@ -227,9 +225,7 @@ def main() -> None:
             "context": "JUMP_U2OS_across_sources",
             "statistic": "retrieval_top10_median_over_pairs",
             "value": float(
-                site.groupby(["source_a", "source_b"])
-                .apply(lambda g: (g.rank_a_to_b <= 10).mean())
-                .median()
+                site.groupby(["source_a", "source_b"]).apply(lambda g: (g.rank_a_to_b <= 10).mean()).median()
             ),
             "n": len(site_per),
         }
@@ -237,17 +233,13 @@ def main() -> None:
     # the Stage A line effect on the same 302 compounds, for H5
     pilot = pd.read_csv(TABLES / "pilot_per_perturbation.csv")
     pilot = pilot[
-        (pilot.perturbation_type == "compound")
-        & (pilot.comparison == "A549_vs_U2OS")
-        & (pilot.time_h == 48)
+        (pilot.perturbation_type == "compound") & (pilot.comparison == "A549_vs_U2OS") & (pilot.time_h == 48)
     ].copy()
     pilot["ik14"] = pilot.group.str[:14]
     pilot = pilot.groupby("ik14").cosine.median().to_frame()
     both = site_per.index.intersection(pilot.index)
     diff = site_per.loc[both, "cosine"].to_numpy() - pilot.loc[both, "cosine"].to_numpy()
-    est, lo, hi = cc.bootstrap_ci(
-        diff, site_per.loc[both, "scaffold"].to_numpy(), n_boot=n_boot, seed=SEED
-    )
+    est, lo, hi = cc.bootstrap_ci(diff, site_per.loc[both, "scaffold"].to_numpy(), n_boot=n_boot, seed=SEED)
     summary.append(
         {
             "context": "H5_site_minus_line_same_compounds",
@@ -289,9 +281,7 @@ def main() -> None:
         r["ceiling_a"] = A["ceiling"].ceiling_cosine.reindex(r.index)
         r["ceiling_b"] = B["ceiling"].ceiling_cosine.reindex(r.index)
         r["rel_count_lincs"] = ctx["LINCS_A549"]["rel_count"].reindex(r.index)
-        r["moa"] = r.index.map(
-            lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_moa
-        )
+        r["moa"] = r.index.map(lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_moa)
         r["pert_iname"] = r.index.map(
             lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_pert_iname
         )
@@ -433,11 +423,27 @@ def main() -> None:
             # C9.11a: mean-profile baseline (predict the training compounds' mean target profile)
             mean_pred = np.tile(tgt.mean(axis=0), (len(common), 1))
             simm = cc.cosine_matrix(mean_pred, tgt)
-            dm = np.diag(simm).copy(); offm = simm.copy(); np.fill_diagonal(offm, np.nan)
+            dm = np.diag(simm).copy()
+            offm = simm.copy()
+            np.fill_diagonal(offm, np.nan)
             rank_mean = 1 + np.nansum(offm > dm[:, None], axis=1)
             rs_m = cc.retrieval_summary(rank_mean, len(common))
-            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "mean_profile_mAP", "value": rs_m["mAP"], "n": len(common)})
-            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "ridge_alpha_median", "value": float(res.alpha.median()), "n": len(common)})
+            summary.append(
+                {
+                    "context": f"ridge_{src_name}_to_{tgt_name}",
+                    "statistic": "mean_profile_mAP",
+                    "value": rs_m["mAP"],
+                    "n": len(common),
+                }
+            )
+            summary.append(
+                {
+                    "context": f"ridge_{src_name}_to_{tgt_name}",
+                    "statistic": "ridge_alpha_median",
+                    "value": float(res.alpha.median()),
+                    "n": len(common),
+                }
+            )
             ceil_vals = tgt_ceiling.ceiling_cosine.reindex(common)
             for k in ("mAP", "top1", "top10", "chance_mAP"):
                 summary.append(
@@ -474,16 +480,12 @@ def main() -> None:
                 }
             )
             res["pair"] = f"ridge_{src_name}_to_{tgt_name}"
-            res.reset_index().to_csv(
-                TABLES / f"stage_b_ridge_{src_name}_to_{tgt_name}.csv", index=False
-            )
+            res.reset_index().to_csv(TABLES / f"stage_b_ridge_{src_name}_to_{tgt_name}.csv", index=False)
 
     # ---------- H9: dose axis, JUMP (10 uM) vs LINCS per dose ----------
     dose_rows = []
     J = ctx["JUMP_U2OS"]
-    for dose, g in lincs[~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna()].groupby(
-        "Metadata_dose_uM"
-    ):
+    for dose, g in lincs[~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna()].groupby("Metadata_dose_uM"):
         if g.Metadata_ik14.nunique() < 100:
             continue
         ids, cons = consensus_by(g, fl, "Metadata_ik14")
@@ -517,9 +519,7 @@ def main() -> None:
                     "median_rel_count_lincs": float(g.rel_count_lincs.median()),
                 }
             )
-    moa_df = pd.DataFrame(moa_rows).sort_values(
-        ["pair", "fraction_p<0.05"], ascending=[True, False]
-    )
+    moa_df = pd.DataFrame(moa_rows).sort_values(["pair", "fraction_p<0.05"], ascending=[True, False])
     moa_df.to_csv(TABLES / "stage_b_moa.csv", index=False)
 
     per = pd.concat(per_rows, ignore_index=True)
@@ -619,10 +619,7 @@ def tanimoto_baseline(
                 pred[i] = tgt[train].mean(axis=0)
                 continue
             sims = np.array(
-                [
-                    DataStructs.TanimotoSimilarity(fps[i], f) if f is not None else -1
-                    for f in train_fps
-                ]
+                [DataStructs.TanimotoSimilarity(fps[i], f) if f is not None else -1 for f in train_fps]
             )
             pred[i] = tgt[train[int(np.argmax(sims))]]
     sim = cc.cosine_matrix(pred, tgt)

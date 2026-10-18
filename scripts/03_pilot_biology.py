@@ -88,9 +88,7 @@ def classify_targets(target_list: str) -> str:
 
 
 def load_hpa() -> pd.DataFrame:
-    hpa = pd.read_csv(
-        RAW / "hpa" / "rna_celline.tsv", sep="\t", usecols=["Gene name", "Cell line", "nTPM"]
-    )
+    hpa = pd.read_csv(RAW / "hpa" / "rna_celline.tsv", sep="\t", usecols=["Gene name", "Cell line", "nTPM"])
     hpa = hpa[hpa["Cell line"].isin(HPA_LINES.values())]
     wide = hpa.pivot_table(index="Gene name", columns="Cell line", values="nTPM", aggfunc="max")
     wide.columns = [k for v in wide.columns for k, vv in HPA_LINES.items() if vv == v]
@@ -108,9 +106,7 @@ def target_expression(target_list: str, hpa: pd.DataFrame) -> tuple[float, float
     return float(sub["A549"].max()), float(sub["U2OS"].max()), len(genes)
 
 
-def group_compare(
-    df: pd.DataFrame, group_col: str, value_col: str, blocks_col: str, label: str
-) -> dict:
+def group_compare(df: pd.DataFrame, group_col: str, value_col: str, blocks_col: str, label: str) -> dict:
     a = df[df[group_col]]
     b = df[~df[group_col]]
     stat = np.nanmean if value_col.startswith("significant") else np.nanmedian
@@ -138,7 +134,9 @@ def main() -> None:
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", default="", help="suffix of the pilot_per_perturbation table to analyse (e.g. _polished)")
+    ap.add_argument(
+        "--tag", default="", help="suffix of the pilot_per_perturbation table to analyse (e.g. _polished)"
+    )
     args = ap.parse_args()
     tag = args.tag
     per = pd.read_csv(TABLES / f"pilot_per_perturbation{tag}.csv")
@@ -146,9 +144,7 @@ def main() -> None:
     print(f"HPA genes: {len(hpa)}; lines: {list(hpa.columns)}")
 
     # ---------- compounds ----------
-    meta = pd.read_csv(
-        RAW / "cpg0000" / "metadata" / "JUMP-Target-1_compound_metadata.tsv", sep="\t"
-    )
+    meta = pd.read_csv(RAW / "cpg0000" / "metadata" / "JUMP-Target-1_compound_metadata.tsv", sep="\t")
     # profiles and metadata differ in the InChIKey stereo layer for some compounds: match on the
     # 14-character connectivity layer
     meta["ik14"] = meta.InChIKey.str[:14]
@@ -166,9 +162,7 @@ def main() -> None:
     comp["target_expressed_both"] = (comp.target_max_nTPM_A549 >= EXPR_THRESHOLD) & (
         comp.target_max_nTPM_U2OS >= EXPR_THRESHOLD
     )
-    comp["min_line_target_nTPM"] = comp[["target_max_nTPM_A549", "target_max_nTPM_U2OS"]].min(
-        axis=1
-    )
+    comp["min_line_target_nTPM"] = comp[["target_max_nTPM_A549", "target_max_nTPM_U2OS"]].min(axis=1)
     comp["significant"] = (comp.p_empirical < 0.05).astype(float)
     comp["rel_count_mean"] = comp[["rel_count_A549", "rel_count_U2OS"]].mean(axis=1)
     comp.to_csv(TABLES / f"pilot_biology_compounds{tag}.csv", index=False)
@@ -206,9 +200,7 @@ def main() -> None:
         for name, g in d.groupby("mechanism_class"):
             if len(g) < 4:
                 continue
-            est, lo, hi = cc.bootstrap_ci(
-                g.cosine.to_numpy(float), g.scaffold.to_numpy(), seed=SEED
-            )
+            est, lo, hi = cc.bootstrap_ci(g.cosine.to_numpy(float), g.scaffold.to_numpy(), seed=SEED)
             cls_rows.append(
                 {
                     "time_h": t,

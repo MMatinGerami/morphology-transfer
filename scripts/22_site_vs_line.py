@@ -62,9 +62,7 @@ def main():
     feats = feats_of(panel)
     pilot = pd.read_parquet(PROC / "pilot_wells_compound.parquet")
     pilot = pilot[(pilot.Metadata_Cell_line == "Parental") & (pilot.Metadata_Time == 48)].copy()
-    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(
-        pilot.Metadata_pert_type == "trt"
-    )
+    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(pilot.Metadata_pert_type == "trt")
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
     feats = [f for f in feats if f in pilot.columns and pilot[f].notna().all()]
     print(f"{len(feats)} named features shared by the Target-2 panel and the pilot")
@@ -100,8 +98,7 @@ def main():
     per = []
     # S_site: all source pairs
     site_rows = [
-        paired(sources[a], sources[b], f"site:{a}|{b}")
-        for a, b in itertools.combinations(sorted(sources), 2)
+        paired(sources[a], sources[b], f"site:{a}|{b}") for a, b in itertools.combinations(sorted(sources), 2)
     ]
     site = pd.concat(site_rows)
     per.append(site.reset_index())
@@ -121,9 +118,7 @@ def main():
         else None
     )
     # S_site_x_line: pilot A549 vs each source U2OS
-    sxl_rows = [
-        paired(pil["A549"], sources[s], f"site_x_line:pilotA549|{s}") for s in sorted(sources)
-    ]
+    sxl_rows = [paired(pil["A549"], sources[s], f"site_x_line:pilotA549|{s}") for s in sorted(sources)]
     sxl = pd.concat(sxl_rows)
     per.append(sxl.reset_index())
     s_sxl = sxl.groupby("group").cosine.median()
@@ -151,9 +146,7 @@ def main():
         src_ceil_med.reindex(s_lab.index).to_numpy(),
     )
 
-    common = (
-        s_site.index.intersection(line.index).intersection(s_lab.index).intersection(s_sxl.index)
-    )
+    common = s_site.index.intersection(line.index).intersection(s_lab.index).intersection(s_sxl.index)
     tab = pd.DataFrame(
         {
             "S_site": s_site.reindex(common),
@@ -210,11 +203,15 @@ def main():
         add(f"{col}_median", tab[col])
     add("H5prime_paired_diff_line_minus_site", tab.S_line - tab.S_site)
     # C9.5: sensitivity without source_9 and a bootstrap over sources
-    site_no9 = site[~site.comparison.str.contains("source_9")].groupby("group").cosine.median().reindex(common)
+    site_no9 = (
+        site[~site.comparison.str.contains("source_9")].groupby("group").cosine.median().reindex(common)
+    )
     add("S_site_median_without_source_9", site_no9)
     add("H5prime_paired_diff_line_minus_site_without_source_9", tab.S_line - site_no9)
     deep = [s for s in sources if panel[panel.Metadata_Source == s].Metadata_Plate.nunique() >= 20]
-    site_deep = site[site.comparison.str.replace("site:", "").str.split("|").map(lambda p: p[0] in deep and p[1] in deep)]
+    site_deep = site[
+        site.comparison.str.replace("site:", "").str.split("|").map(lambda p: p[0] in deep and p[1] in deep)
+    ]
     if len(site_deep):
         sd = site_deep.groupby("group").cosine.median().reindex(common)
         add("S_site_median_sources_with_20plus_plates", sd, extra={"sources": ",".join(deep)})
@@ -229,7 +226,15 @@ def main():
         if len(sub) == 0:
             continue
         boots.append(float(sub.groupby("group").cosine.median().reindex(common).median()))
-    summary.append({"statistic": "S_site_median_bootstrap_over_sources_ci", "value": float(np.median(boots)), "ci_low": float(np.percentile(boots, 2.5)), "ci_high": float(np.percentile(boots, 97.5)), "n": len(src_list)})
+    summary.append(
+        {
+            "statistic": "S_site_median_bootstrap_over_sources_ci",
+            "value": float(np.median(boots)),
+            "ci_low": float(np.percentile(boots, 2.5)),
+            "ci_high": float(np.percentile(boots, 97.5)),
+            "n": len(src_list),
+        }
+    )
     add("H10_paired_diff_site_x_line_minus_site", tab.S_site_x_line - tab.S_site)
     add("H10_paired_diff_site_x_line_minus_line", tab.S_site_x_line - tab.S_line)
     add("H10_nc_product_site_times_line_median", tab.nc_site * tab.nc_line)
@@ -258,9 +263,7 @@ def main():
             {
                 "source": s,
                 "n_plates": int(panel[panel.Metadata_Source == s].Metadata_Plate.nunique()),
-                "within_source_ceiling": float(src_ceil[s].median())
-                if src_ceil[s] is not None
-                else np.nan,
+                "within_source_ceiling": float(src_ceil[s].median()) if src_ceil[s] is not None else np.nan,
                 "site_vs_other_sources_cosine": float(ss.cosine.median()),
                 "lab_pilotU2OS_cosine": float(lab_s.cosine.median()),
                 "lab_frac_p": float((lab_s.p_empirical < 0.05).mean()),
@@ -304,9 +307,7 @@ def main():
     c2["pilot_line_cosine_same_features"] = pil_lf.cosine.reindex(c2.index)
     c2["pilot_line_p"] = pil_lf.p_empirical.reindex(c2.index)
     # pilot A549 vs LINCS A549: same line, different laboratory and year, named features
-    pa = cc.cross_context(
-        *consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf), lincs_ids, lincs_cons
-    )
+    pa = cc.cross_context(*consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf), lincs_ids, lincs_cons)
     c2["pilotA549_vs_LINCS_A549_cosine"] = pa.cosine.reindex(c2.index)
     c2["pilotA549_vs_LINCS_A549_p"] = pa.p_empirical.reindex(c2.index)
     c2["pert_iname"] = tab.pert_iname.reindex(c2.index)
@@ -343,9 +344,7 @@ def main():
     summ.to_csv(TABLES / f"stage_c_site_line_summary{tag}.csv", index=False)
     pd.set_option("display.width", 200)
     print(summ.round(3).to_string(index=False))
-    pd.concat(per, ignore_index=True).to_csv(
-        TABLES / "stage_c_site_line_all_pairs.csv", index=False
-    )
+    pd.concat(per, ignore_index=True).to_csv(TABLES / "stage_c_site_line_all_pairs.csv", index=False)
 
     # ---------- figures ----------
     plt.rcParams.update({"figure.dpi": 150, "font.size": 9})

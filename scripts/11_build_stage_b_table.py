@@ -88,9 +88,7 @@ def build_rxrx3() -> pd.DataFrame:
     is_control = df.well_type_label.eq("Intron controls")
     # keep compound plates: plates that contain at least one compound well
     comp_plate_keys = set(df.loc[df.perturbation_type == "COMPOUND", "plate_key"])
-    df = df[
-        df.plate_key.isin(comp_plate_keys) & (df.perturbation_type.eq("COMPOUND") | is_control)
-    ].copy()
+    df = df[df.plate_key.isin(comp_plate_keys) & (df.perturbation_type.eq("COMPOUND") | is_control)].copy()
     is_control = df.well_type_label.eq("Intron controls")
     X = df[feats].to_numpy(float)
     out = np.empty_like(X)
@@ -137,9 +135,7 @@ def build_jump(ik14_wanted: set[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     m["Metadata_ik14"] = m.Metadata_JCP2022.map(comp.set_index("Metadata_JCP2022").ik14)
     target2 = set(m.loc[m.Metadata_PlateType == "TARGET2", "Metadata_JCP2022"])
     keep = (
-        m.Metadata_ik14.isin(ik14_wanted)
-        | m.Metadata_JCP2022.isin(target2)
-        | m.Metadata_ik14.eq(DMSO_IK14)
+        m.Metadata_ik14.isin(ik14_wanted) | m.Metadata_JCP2022.isin(target2) | m.Metadata_ik14.eq(DMSO_IK14)
     )
     idx = np.where(keep.to_numpy())[0]
     print(f"JUMP: keeping {len(idx)} of {len(m)} wells")

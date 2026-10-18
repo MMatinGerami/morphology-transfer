@@ -106,9 +106,9 @@ def replicate_ceiling(
         (g, float(np.median([c for c, _ in v])), float(np.median([p for _, p in v])), len(v))
         for g, v in records.items()
     ]
-    return pd.DataFrame(
-        rows, columns=["group", "ceiling_cosine", "ceiling_pearson", "n_splits"]
-    ).set_index("group")
+    return pd.DataFrame(rows, columns=["group", "ceiling_cosine", "ceiling_pearson", "n_splits"]).set_index(
+        "group"
+    )
 
 
 def cross_context(
