@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "morphology-transfer: how much of a cell's morphological response to a perturbation belongs to the perturbation"
+authors:
+  - family-names: Gerami
+    given-names: Matin
+    orcid: "https://orcid.org/0009-0004-5003-1240"
+    email: mmatin.gerami@gmail.com
+    affiliation: "Universite d'Evry Paris-Saclay"
+version: 0.1.0
+date-released: 2026-10-19

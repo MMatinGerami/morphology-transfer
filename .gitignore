@@ -27,3 +27,11 @@ _freeze/
 .env.*
 !.env.example
 .envrc
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.bbl
+paper/*.blg

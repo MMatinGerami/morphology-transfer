@@ -1,0 +1,195 @@
+"""Generate paper/tables/numbers.tex: one LaTeX macro per number quoted in the manuscript, read from the
+committed result tables, so that the prose cannot drift from the results.
+
+usage: uv run scripts/50_paper_numbers.py
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+T = ROOT / "results" / "tables"
+OUT = ROOT / "paper" / "tables" / "numbers.tex"
+
+
+def pct(x: float) -> str:
+    return f"{100 * x:.0f}\\%"
+
+
+def num(x: float, d: int = 2) -> str:
+    return f"{x:.{d}f}"
+
+
+def get(df: pd.DataFrame, **kw) -> float:
+    m = df
+    for k, v in kw.items():
+        m = m[m[k] == v]
+    if len(m) == 0:
+        raise KeyError(kw)
+    return float(m.value.iloc[0])
+
+
+def main() -> None:
+    macros: dict[str, str] = {}
+    # Stage A, polished
+    pa = pd.read_csv(T / "pilot_summary_polished.csv")
+    for t in (24, 48):
+        ctx = f"A549_vs_U2OS_{t}h"
+        macros[f"pilotMatch{t}"] = pct(
+            get(pa, perturbation_type="compound", context=ctx, statistic="fraction_p<0.05")
+        )
+        macros[f"pilotMatchCount{t}"] = pct(
+            get(pa, perturbation_type="compound", context=ctx, statistic="fraction_p<0.05_count_matched")
+        )
+        macros[f"pilotMatchResid{t}"] = pct(
+            get(pa, perturbation_type="compound", context=ctx, statistic="count_residualised_fraction_p<0.05")
+        )
+        macros[f"pilotCos{t}"] = num(
+            get(pa, perturbation_type="compound", context=ctx, statistic="cross_line_cosine_median")
+        )
+        macros[f"pilotActivityRho{t}"] = num(
+            get(pa, perturbation_type="compound", context=ctx, statistic="activity_spearman_mAP")
+        )
+        macros[f"pilotActivityPartial{t}"] = num(
+            get(
+                pa,
+                perturbation_type="compound",
+                context=ctx,
+                statistic="activity_spearman_mAP_partial_on_count",
+            )
+        )
+    macros["pilotCrisprMatch"] = pct(
+        get(pa, perturbation_type="crispr", context="A549_vs_U2OS_96h", statistic="specific_fraction_p<0.05")
+    )
+    # raw for comparison
+    pr = pd.read_csv(T / "pilot_summary.csv")
+    macros["pilotMatchRaw48"] = pct(
+        get(pr, perturbation_type="compound", context="A549_vs_U2OS_48h", statistic="fraction_p<0.05")
+    )
+    macros["pilotCrisprTopTenRaw"] = pct(
+        get(
+            pr,
+            perturbation_type="crispr",
+            context="A549_vs_U2OS_96h",
+            statistic="specific_retrieval_A549_to_U2OS_top10",
+        )
+    )
+    macros["pilotCrisprTopTen"] = pct(
+        get(
+            pa,
+            perturbation_type="crispr",
+            context="A549_vs_U2OS_96h",
+            statistic="specific_retrieval_A549_to_U2OS_top10",
+        )
+    )
+    # Stage C site vs line, polished
+    sc = pd.read_csv(T / "stage_c_site_line_summary_polished.csv").drop_duplicates("statistic")
+    g = lambda s: float(sc[sc.statistic == s].value.iloc[0])  # noqa: E731
+    macros["siteCos"] = num(g("S_site_median"))
+    macros["lineCos"] = num(g("S_line_median"))
+    macros["bothCos"] = num(g("S_site_x_line_median"))
+    macros["siteNoNine"] = num(g("S_site_median_without_source_9"))
+    macros["siteDeep"] = num(g("S_site_median_sources_with_20plus_plates"))
+    macros["lineMinusSite"] = num(g("H5prime_paired_diff_line_minus_site"), 3)
+    macros["lineMatch"] = pct(g("fraction_S_line_p<0.05"))
+    macros["siteMatch"] = pct(g("fraction_S_site_p<0.05_mean_over_pairs"))
+    macros["broadYear"] = num(g("S_lab_pilotU2OS_vs_source_4_Broad_median"))
+    macros["ncSite"] = num(g("nc_site_median"))
+    macros["ncLine"] = num(g("nc_line_median"))
+    macros["ncBoth"] = num(g("nc_site_x_line_median"))
+    macros["ncProduct"] = num(g("H10_nc_product_site_times_line_median"))
+    macros["nCompoundsSiteLine"] = str(int(sc[sc.statistic == "S_site_median"].n.iloc[0]))
+    macros["nFeaturesSiteLine"] = str(int(g("n_features")))
+    macros["cTwoDirect"] = pct(g("C2_direct_fraction_p<0.05"))
+    macros["cTwoPilotLine"] = pct(g("C2_pilot_line_fraction_p<0.05"))
+    macros["cTwoSameLineOtherLab"] = pct(g("C2_pilotA549_vs_LINCS_A549_fraction_p<0.05"))
+    # EU-OS
+    eu = pd.read_csv(T / "stage_c_euos_summary_polished.csv").set_index("statistic").value
+    macros["euLine"] = pct(eu["E_line_fraction_p<0.05"])
+    macros["euSite"] = pct(eu["E_site_fraction_p<0.05"])
+    macros["euDiff"] = num(eu["H14_paired_diff_line_minus_site_all"], 3)
+    # Stage B
+    sb = pd.read_csv(T / "stage_b_summary.csv")
+    macros["bJumpLincs"] = pct(get(sb, context="JUMP_U2OS_vs_LINCS_A549", statistic="rsa_fraction_p<0.05"))
+    macros["bJumpRxrx"] = pct(get(sb, context="JUMP_U2OS_vs_RxRx3_HUVEC", statistic="rsa_fraction_p<0.05"))
+    macros["bActivityLincs"] = num(
+        get(sb, context="JUMP_U2OS_vs_LINCS_A549", statistic="activity_spearman_consensus_norm")
+    )
+    macros["bActivityRxrx"] = num(
+        get(sb, context="JUMP_U2OS_vs_RxRx3_HUVEC", statistic="activity_spearman_consensus_norm")
+    )
+    macros["bValidation"] = pct(
+        get(sb, context="RSA_validation_JUMP_source_pairs", statistic="rsa_fraction_p<0.05_median_over_pairs")
+    )
+    # harmonisation, polished
+    hs = pd.read_csv(T / "stage_c_harmonisation_summary_polished.csv")
+    fr = hs[hs.statistic == "fraction_p<0.05"]
+    for m, key in (
+        ("U0_none", "hNone"),
+        ("U3_harmony", "hHarmony"),
+        ("S1_procrustes", "hProcrustes"),
+        ("S3_contrastive", "hContrastive"),
+        ("U2c_sphering_dmso_eps1", "hSphering"),
+    ):
+        for pt, suf in (("lab", "Lab"), ("line", "Line"), ("lab_x_line", "Both")):
+            macros[key + suf] = pct(float(fr[(fr.method == m) & (fr.pair_type == pt)].value.iloc[0]))
+    cf = pd.read_csv(T / "stage_c_harmonisation_ceiling_test_folds_polished.csv")
+    macros["hCeiling"] = pct(cf["fraction_p<0.05"].median())
+    h12 = pd.read_csv(T / "stage_c_harmonisation_H12_polished.csv").set_index("pair_type")
+    macros["hGainLab"] = f"{100 * h12.loc['lab', 'paired_diff_matching_fraction']:.0f}"
+    macros["hGainLabLo"] = f"{100 * h12.loc['lab', 'ci_low']:.0f}"
+    macros["hGainLabHi"] = f"{100 * h12.loc['lab', 'ci_high']:.0f}"
+    sbs = pd.read_csv(T / "stage_c_harmonisation_source_bootstrap_polished.csv").set_index("method")
+    macros["hContrastiveSrcLo"] = pct(sbs.loc["S3_contrastive", "ci_low_over_sources"])
+    macros["hContrastiveSrcHi"] = pct(sbs.loc["S3_contrastive", "ci_high_over_sources"])
+    # Stage D
+    gl = pd.read_csv(T / "stage_d_guide_level_summary.csv")
+    r96 = gl[(gl.time_h == 96) & (gl.subset == "all")].iloc[0]
+    macros["guideSame"] = num(r96.cross_line_same_guide_median)
+    macros["guideOther"] = num(r96.cross_line_other_guide_median)
+    macros["guideWithin"] = num(r96.within_line_same_guide_ceiling_median)
+    macros["guideDiff"] = num(r96.H16_paired_diff_same_minus_other)
+    pr_ = pd.read_csv(T / "stage_d_predict_hepg2_summary.csv")
+    gp = lambda p, s, st: float(
+        pr_[(pr_.predictor == p) & (pr_.subset == s) & (pr_.statistic == st)].value.iloc[0]
+    )  # noqa: E731
+    macros["predCopy"] = pct(gp("P0_identity", "all", "fraction_p<0.05"))
+    macros["predMlp"] = pct(gp("P5_mlp", "all", "fraction_p<0.05"))
+    macros["predMlpStrong"] = pct(gp("P5_mlp", "strong_u2os", "fraction_p<0.05"))
+    macros["predRidge"] = pct(gp("P3_ridge", "all", "fraction_p<0.05"))
+    macros["predCeiling"] = pct(gp("ceiling", "all", "hepg2_split_half_fraction_p<0.05"))
+    macros["predGain"] = f"{100 * gp('P5_mlp', 'minus_P0_identity', 'H17_paired_diff_matching'):.0f}"
+    macros["predKnnRho"] = num(gp("P5_mlp", "knn_distance", "H18_spearman_signal_vs_error"))
+    macros["predCoverage"] = pct(gp("P5_mlp", "conformal", "coverage_on_test"))
+    macros["nPredCompounds"] = str(int(pr_[pr_.predictor == "P5_mlp"].n.iloc[0]))
+    zs = pd.read_csv(T / "stage_d_zero_shot_line.csv").set_index("predictor")["fraction_p<0.05"]
+    macros["zeroCopy"] = pct(zs["copy_U2OS"])
+    macros["zeroShot"] = pct(zs["M1_zero_shot_A549_descriptor"])
+    macros["zeroInContext"] = pct(zs["in_context_A549_trained"])
+    macros["zeroCeiling"] = pct(zs["A549_split_half_ceiling"])
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    with open(OUT, "w") as f:
+        for k, v in macros.items():
+            words = {
+                "0": "Zero",
+                "1": "One",
+                "2": "Two",
+                "3": "Three",
+                "4": "Four",
+                "5": "Five",
+                "6": "Six",
+                "7": "Seven",
+                "8": "Eight",
+                "9": "Nine",
+            }
+            name = re.sub(r"[^A-Za-z]", "", "".join(words.get(ch, ch) for ch in k))
+            f.write(f"\\newcommand{{\\{name}}}{{{v}}}\n")
+    print(f"wrote {len(macros)} macros to {OUT}")
+
+
+if __name__ == "__main__":
+    main()

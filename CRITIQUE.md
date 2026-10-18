@@ -1,0 +1,73 @@
+# Red-team record
+
+For each phase: the strongest objections a sceptical reviewer would raise, and for each whether it was
+fixed (with evidence) or recorded as a limitation. Standing checklist, applied every phase: plate
+position and layout; cell count and toxicity; batch, laboratory and year; dose and time; feature
+selection that saw the data; base rates behind every fraction; chance level printed; independence of
+wells, plates and sources; post-hoc selection of methods or comparisons; prior art stated rather than
+"nobody has measured"; claims no larger than the data.
+
+## Phase 1 (Stage A, pilot), 2026-10-18
+
+1. "Your plate filter removes every CRISPR plate." True; corrected before any result (A1).
+2. "Knockouts share a generic response that inflates everything." True; leave-one-out generic removal
+   added (A2), null then centred on zero; not applied to compounds because inactive compounds become
+   "minus generic" (A3).
+3. "Fractions bootstrapped with the median are 0 or 1." True; fixed (A2, A3).
+4. "ORFs are unusable." True by the authors' own replicability; never used for decisions.
+
+## Phase 2 (Stages B and C), 2026-10-18
+
+1. "The lab effect and the line effect were measured on different features." True; raw Target-2
+   plates reprocessed with the pilot recipe, same 227 compounds and 589 named features (C1).
+2. "Representational similarity is a weak statistic; near-chance could be the method." Validated on JUMP
+   lab pairs with identical features (48% recovered) and with reproducible anchors only (B7, C2).
+3. "Matched cosine rewards non-specific collapse." True: Harmony 0.69 cosine, 37% matching; criterion
+   switched to identity matching (C6).
+4. "Source_9 is a failed data set." True; kept as pre-specified and reported without (C9.5).
+
+## Phase 3 (independent review), 2026-10-18
+
+An external reviewer with no access to the author's reasoning listed 23 findings (prereg C9). The ones
+that changed conclusions:
+
+1. Well-position confound in every shared-layout comparison. Fixed by median polish and a DMSO
+   diagnostic; residual 0.17 reported as a bound; the "laboratory costs more than line" ordering was an
+   artefact and is withdrawn (C10, C11).
+2. "Activity transfers" partly equals base rates; cell loss is the main carrier. Fixed: phi and partial
+   correlations reported; features residualised on count; the README leads with toxicity (C10).
+3. Noise correction without Spearman-Brown; clipped values hidden. Fixed (C9.7).
+4. Dose "monotonic" and target-expression results selectively reported. Fixed (C9.8, C9.9).
+5. Ridge alpha at the grid boundary. Grid extended; ridge equals the mean-profile baseline, reported as
+   a collapse rather than impossibility (C9.12).
+6. Post-hoc choice of the best method in H12; ceilings on different candidate sets. Fixed: pre-named
+   comparisons, ceilings on the same test folds, bootstrap over sources (C9.13).
+7. Contrastive aligner re-seeded every epoch and treated same-source replicates as negatives. Fixed.
+8. Prior art implied absent. Fixed: Chandrasekaran 2024, Arevalo 2024, Way 2022, Haghighi 2022 cited;
+   "nobody has measured" withdrawn.
+Recorded as limitations: residual layout signal; curated Target chemistry; RxRx3 time point unknown;
+dye anomalies handled by sensitivity rather than channel removal; keyword mechanism classes.
+
+## Phase 4 (Stage D), 2026-10-19
+
+1. "Knockout transfer could be target biology or guide artefact." Tested at the guide level: same guide
+   transfers, other guide of the same gene does not; copy number irrelevant; essential genes transfer
+   twice as well (D1, D2). Claims about target biology withdrawn.
+2. "A learned map that beats copying may be learning the toxicity axis." Partly: strong-signature
+   compounds are predicted better; the residual beyond copying (+15) is not decomposed by count. Open.
+3. "Zero-shot failure may be the descriptor, not the problem." The wrong descriptor gives the same
+   result, so the descriptor is ignored; the gap is stated as the data requirement, not as impossibility.
+4. "Conformal coverage on a random half is trivially near nominal." Conditional coverage by distance
+   tercile reported (88 to 93%); exchangeability across compounds assumed and stated.
+
+## Phase 5 (simulator), 2026-10-19
+
+1. "The statistics were never checked against known truth." Simulator added with planted transfer,
+   position artefacts, cell count, generic response and laboratory mixing; noise-corrected cosine recovers
+   planted transfer with a mild upward bias at high values, the null is calibrated, polish removes the
+   structured part of a position artefact and not the per-well part, generic removal restores the planted
+   value exactly.
+2. "The simulator is too close to the statistics." It shares no code and plants multiplicative lab
+   effects and additive artefacts that the statistics do not model.
+3. Recorded: a toxicity axis alone inflates matched cosine but not identity in the simulator, whereas in
+   the pilot count matching changed identity too; the real count effect is richer than one direction.

@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{a4paper, margin=25mm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\input{tables/numbers.tex}
+
+\title{How much of a cell's morphological response to a perturbation belongs to the perturbation?\\
+\large Cell line, laboratory and plate position in Cell Painting, measured on the same compounds}
+\author{Matin Gerami\\ Universit\'e d'\'Evry Paris-Saclay}
+\date{Draft, 19 October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Image-based profiling now exists at atlas scale, but the largest public atlas, JUMP-CP, was produced in one
+cell line. Whether its signatures can be reused in other cell models depends on how much of a perturbation's
+morphological signature belongs to the perturbation and how much to the cell, and on how that loss compares
+with the loss from measuring in a different laboratory. We measured both on the same compounds, the same named
+CellProfiler features and the same statistic, each against its replicate ceiling and a mismatched-pair null,
+after removing plate-position artefacts that inflate every comparison in which compounds share a layout.
+Inside one laboratory about a third of compounds (\pilotMatchFourEight{} at 48 h) keep their signature across a
+change from A549 to U2OS, mostly through proliferation-related morphology (\pilotMatchResidFourEight{} after
+regressing every feature on cell count). A change of cell line costs at least as much as a change of
+laboratory (median cosine \lineCos{} versus \siteCos{} across eleven JUMP laboratories; \lineMatch{} versus
+\siteMatch{} of compounds matching beyond chance) and more within a consortium sharing one protocol
+(\euLine{} versus \euSite{} in EU-OPENSCREEN); the two losses compound multiplicatively. Across public
+datasets compound identity is close to chance (\bJumpLincs{}, \bJumpRxrx{}) while activity transfers
+(Spearman \bActivityLincs{}, \bActivityRxrx{}). A bridge plate of shared compounds with a contrastive alignment
+recovers the laboratory loss on compounds it never saw (\hNoneLab{} to \hContrastiveLab{}, ceiling
+\hCeiling{}; Harmony \hHarmonyLab{}) but not the line loss (\hNoneBoth{} to \hProcrustesBoth{}). A network
+trained on \nPredCompounds{} compound pairs predicts the other line's signature better than copying
+(\predMlp{} versus \predCopy{}, ceiling \predCeiling{}) with errors ranked by nearest-neighbour distance
+(Spearman \predKnnRho{}) and conformal coverage of \predCoverage{}; it does not transfer to a line never seen
+(\zeroShot{} versus \zeroCopy{}). Knockout transfer is guide-specific (same guide \guideSame{}, other guide of
+the same gene \guideOther{}). What a cell line does to a signature is biology that has to be predicted, and
+predicting it needs several lines with thousands of shared compounds.
+\end{abstract}
+
+\section{Introduction}
+Placeholder: Cell Painting, JUMP-CP, single-line atlases, prior work (Chandrasekaran et al. 2024 on the
+pilot and plate layout; Arevalo et al. 2024 on batch correction; Way et al. 2022 and Haghighi et al. 2022 on
+cross-dataset agreement; Lejal et al. 2024 and Wolff et al. 2024 on cell-line and site differences), and the
+question.
+
+\section{Results}
+\subsection{Plate position inflates every shared-layout comparison}
+Placeholder: DMSO same-position diagnostic, median polish, residual bound.
+
+\subsection{What transfers across cell lines inside one laboratory}
+Placeholder: \pilotMatchTwoFour{} and \pilotMatchFourEight{}; count-matched \pilotMatchCountFourEight{};
+count-residualised \pilotMatchResidFourEight{}; activity Spearman \pilotActivityRhoFourEight{} (partial
+\pilotActivityPartialFourEight{}); mechanism classes; knockouts \pilotCrisprMatch{} (top-10 retrieval
+\pilotCrisprTopTen{}, against \pilotCrisprTopTenRaw{} before position correction).
+
+\subsection{Cell line versus laboratory on the same compounds}
+Placeholder: \nCompoundsSiteLine{} compounds, \nFeaturesSiteLine{} features; line \lineCos{}, laboratory
+\siteCos{} (\siteNoNine{} without the failed source; \siteDeep{} for sources with 20 or more plates); both
+\bothCos{}; noise-corrected \ncLine{}, \ncSite{}, \ncBoth{} against the product \ncProduct{}; Broad against
+itself a year later \broadYear{}; EU-OPENSCREEN \euLine{} versus \euSite{}; direct named-feature comparison
+JUMP versus LINCS \cTwoDirect{}, pilot across lines \cTwoPilotLine{}, same line other laboratory
+\cTwoSameLineOtherLab{}.
+
+\subsection{Across public datasets}
+Placeholder: \bJumpLincs{}, \bJumpRxrx{}; validation \bValidation{}; activity \bActivityLincs{}.
+
+\subsection{Harmonisation on held-out compounds}
+Placeholder: none \hNoneLab{}, sphering \hSpheringLab{}, Harmony \hHarmonyLab{}, Procrustes \hProcrustesLab{},
+contrastive \hContrastiveLab{} (bootstrap over laboratories \hContrastiveSrcLo{} to \hContrastiveSrcHi{});
+ceiling \hCeiling{}; gain \hGainLab{} points (\hGainLabLo{} to \hGainLabHi{}); line \hNoneLine{} to
+\hProcrustesLine{}; both \hNoneBoth{} to \hProcrustesBoth{}.
+
+\subsection{Knockouts are guide-specific}
+Placeholder: within-line same-guide ceiling \guideWithin{}, cross-line same guide \guideSame{}, other guide
+\guideOther{}, difference \guideDiff{}.
+
+\subsection{Predicting the other line}
+Placeholder: copy \predCopy{}, ridge \predRidge{}, network \predMlp{} (\predMlpStrong{} for strong signatures),
+ceiling \predCeiling{}; gain \predGain{} points; nearest-neighbour distance Spearman \predKnnRho{}; conformal
+coverage \predCoverage{}; zero-shot \zeroShot{} against copying \zeroCopy{}, in-context \zeroInContext{},
+ceiling \zeroCeiling{}.
+
+\section{Discussion}
+Placeholder.
+
+\section{Methods}
+Placeholder: data, per-plate standardisation, median polish, consensus, ceilings with Spearman-Brown
+correction, mismatched-pair null, representational similarity, harmonisation benchmark, prediction models,
+conformal calibration, simulator, pre-registration and review record.
+
+\end{document}
