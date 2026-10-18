@@ -1,0 +1,10 @@
+Computed 18 Oct 2026 from downloaded metadata (see compound_overlaps.py):
+JUMP cpg0016 compounds (U2OS): 115,796 (115,790 unique InChIKey connectivity layers)
+LINCS Cell Painting (A549) compounds: 1,544; shared with JUMP: 1,163
+RxRx3-core (HUVEC) compounds: 1,643 parsed of 1,676; shared with JUMP: 1,294; shared with LINCS: 752
+Three-way JUMP & LINCS & RxRx3-core: 632
+JUMP-Target-1 (pilot) compounds: 302; all in JUMP; 82 in LINCS; 83 in RxRx3-core
+CRISPR genes: JUMP 7,977; RxRx3-core 736; shared 557 (and 531 with JUMP ORF genes); pilot 160, of which 72 in RxRx3-core
+cpg0000 pilot design: 117 plates; compounds A549 24h (28 plates) 48h (12), U2OS 24h (4) 48h (8); CRISPR A549 96h (4) 144h (6), U2OS 96h (4) 144h (8); ORF A549 48h (10) 96h (11), U2OS 48h (10) 96h (12)
+JUMP cpg0016: compounds at 10 uM (source_7 at 0.625 uM), 48 h; 12 sites; JUMP-Target-2 plate in every batch
+RxRx3-core: 8 concentrations per compound (0.0025 to 10 uM)

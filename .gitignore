@@ -1,0 +1,29 @@
+# data & outputs (track MANIFEST.md only)
+data/raw/*
+data/processed/*
+!data/**/MANIFEST.md
+!data/**/.gitkeep
+results/**/*.rds
+*.h5ad
+*.h5
+*.parquet
+*.bam
+*.fastq.gz
+# envs & caches
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+renv/library/
+renv/staging/
+.Rproj.user/
+.Rhistory
+.RData
+.quarto/
+_freeze/
+# secrets
+.env
+.env.*
+!.env.example
+.envrc
