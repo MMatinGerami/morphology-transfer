@@ -102,3 +102,17 @@ everywhere.
 ## 7. Amendments (dated, after results were seen)
 
 (none yet)
+
+A1 (2026-10-18, before any profile statistic was computed; after reading experiment-metadata.tsv and the
+authors' README). The plate filter in section 2 was wrong for this design: all CRISPR plates use Cas9-
+expressing cells, and the 24 h compound plates and the 96 h CRISPR plates carry dye anomalies (WGA,
+Phalloidin, Mitotracker) that the authors state are not expected to have a significant effect. New primary
+filter: Density == 100, Antibiotics == absent, Time_delay == Day0, Times_imaged == 1, any Cell_line, any
+Anomaly. Cell_line (Parental/Cas9) and Anomaly are recorded per plate and used in a sensitivity analysis:
+Q2 recomputed on anomaly-free plates only where both lines have them (compounds 48 h). Also recorded: the
+authors' own replicability fractions (benchmark/output/cellprofiler_replicability_fr.csv) show ORFs
+replicate poorly (fraction 0.04 to 0.37), so ORF results are expected to be dominated by noise and are
+reported but not used to judge H3.
+Cell count is not in the published well-level files; the proxy used is the per-well mean of
+Cells_Number_Object_Number from the augmented profiles (ObjectNumber restarts per image, so 2 x mean - 1
+estimates cells per field). This is a density proxy, labelled as such.

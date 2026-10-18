@@ -26,11 +26,11 @@ VARIANTS = ("normalized_feature_select_negcon_batch", "augmented")
 META_FILES = {
     "experiment-metadata.tsv": f"{REPO}/benchmark/output/experiment-metadata.tsv",
     "JUMP-Target-1_compound_metadata.tsv": f"{TARGET}/JUMP-Target-1_compound_metadata.tsv",
-    "JUMP-Target-1_compound_platemap.txt": f"{TARGET}/JUMP-Target-1_compound_platemap.txt",
+    "JUMP-Target-1_compound_platemap.tsv": f"{TARGET}/JUMP-Target-1_compound_platemap.tsv",
     "JUMP-Target-1_crispr_metadata.tsv": f"{TARGET}/JUMP-Target-1_crispr_metadata.tsv",
-    "JUMP-Target-1_crispr_platemap.txt": f"{TARGET}/JUMP-Target-1_crispr_platemap.txt",
+    "JUMP-Target-1_crispr_platemap.tsv": f"{TARGET}/JUMP-Target-1_crispr_platemap.tsv",
     "JUMP-Target-1_orf_metadata.tsv": f"{TARGET}/JUMP-Target-1_orf_metadata.tsv",
-    "JUMP-Target-1_orf_platemap.txt": f"{TARGET}/JUMP-Target-1_orf_platemap.txt",
+    "JUMP-Target-1_orf_platemap.tsv": f"{TARGET}/JUMP-Target-1_orf_platemap.tsv",
 }
 
 
