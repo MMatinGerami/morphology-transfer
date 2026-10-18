@@ -30,7 +30,13 @@ showed inflate every shared-layout comparison.
    correction.
 3. **Across public datasets identity is near chance, activity survives** (8 to 13% versus Spearman 0.45 to
    0.49 of signature strength), and a scaffold-blocked linear map collapses to the mean profile.
-4. **A bridge plate removes the laboratory loss on unseen compounds, not the line loss.** Contrastive
+4. **The line-specific part is predictable, with calibrated confidence.** Same laboratory, U2OS to HepG2,
+   2,444 compounds, scaffold-blocked: a small network predicts the HepG2 signature of unseen compounds
+   so that 35% retrieve themselves (copying the U2OS signature: 21%; ceiling 71%; 44% for strong
+   signatures), the nearest-neighbour distance ranks its errors (Spearman 0.56), and conformal bounds
+   cover at the nominal level. Knockout transfer, at the guide level, is guide-specific plus proliferation
+   arrest, not target biology; copy number is irrelevant.
+5. **A bridge plate removes the laboratory loss on unseen compounds, not the line loss.** Contrastive
    alignment trained on bridge compounds brings held-out compounds from 43% to 73% across laboratories
    (within-laboratory ceiling 71%; Harmony 42%), but only from 17% to 19% when laboratory and line change
    together. What is lost across lines behaves like biology to be predicted, not noise to be corrected.
