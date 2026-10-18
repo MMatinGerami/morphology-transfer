@@ -150,3 +150,97 @@ no target expressed in at least one line. (b) Mechanism classes assigned by keyw
 annotated target genes (tubulin, HDAC, proteasome, topoisomerase/DNA, mitotic and cell-cycle kinases,
 PI3K/mTOR/AKT, other kinases, GPCR, ion channel, nuclear receptor, enzyme/other); expectation: broad
 antiproliferative classes transfer best, GPCR and ion-channel ligands worst.
+
+## Stage B pre-registration (added 2026-10-18 before any Stage B statistic was computed)
+
+### B1. Contexts
+- JUMP-U2OS: cpg0016 assembled compound profiles (737 harmonised CellProfiler features, well level,
+  10 uM, 48 h, 12 sources). Source is kept as a covariate.
+- LINCS-A549: batch 2016_04_01_a549_48hr_batch1, per-plate profiles normalised to DMSO
+  (normalized_dmso), 6 doses, 48 h. Primary dose: the dose closest to 10 uM per compound; the dose series
+  is a secondary axis.
+- RxRx3-HUVEC: OpenPhenom 384-d embeddings, 8 concentrations; primary dose 10 uM (closest at or below
+  10 uM if absent). Negative controls: wells labelled "Intron controls" on compound plates; each plate's
+  embeddings are centred and scaled on those wells before use. Time point not stated in the metadata and
+  recorded as unknown.
+- Compounds are matched across contexts by the 14-character InChIKey connectivity layer.
+
+### B2. Site effect versus line effect (the key design element)
+JUMP-Target-2 compounds (302) were run by 11 sources in U2OS. Statistic S_site: for each compound, the
+median over source pairs of the cosine between its source-A consensus and its source-B consensus (same
+line, different laboratory and instrument), with the mismatched-pair null per source pair. Statistic
+S_line: the same compound between JUMP-U2OS (all sources) and LINCS-A549 at 10 uM, which differ in line
+and in laboratory. Decision rule H5: S_line < S_site (median over the compounds present in both
+analyses; 95% bootstrap CI of the difference excludes zero). If H5 holds, cell line adds a loss beyond the
+laboratory change; if S_line is about S_site, the pilot's line effect is of the same size as a site effect.
+
+### B3. Comparing contexts with different feature spaces
+JUMP and LINCS share CellProfiler feature names only partly, and RxRx3 is an embedding. Two
+pre-specified comparisons:
+(a) Representational similarity (no fitting). In each context, represent each shared compound by its
+vector of cosine similarities to a fixed anchor set (the compounds present in all contexts, excluding the
+compound itself), then compare those similarity vectors across contexts with Spearman correlation;
+mismatched-pair null and empirical p-values exactly as in Stage A. This is the primary cross-context
+statistic for pairs with different feature spaces.
+(b) Linear map (fitted). Ridge regression from the source context's consensus space to the target's,
+trained on shared compounds under 5-fold cross-validation with folds blocked by Bemis-Murcko scaffold;
+evaluated by retrieval (mAP, top-k) of the held-out compounds' true target consensus among all target
+consensuses, against the identity-free baselines: predict the target's mean active profile; nearest
+training neighbour by Tanimoto similarity (structure-only baseline); and the within-target replicate
+ceiling. Hyperparameter (ridge alpha) chosen by inner cross-validation only.
+For JUMP-U2OS versus LINCS-A549 with the intersected feature names, the direct cosine of Stage A is also
+reported.
+
+### B4. Hypotheses (Stage B)
+H5 as in B2. H6: the fraction of compounds matching themselves across contexts (RSA p < 0.05) is above
+50% for JUMP-U2OS versus LINCS-A549 at the dose closest to 10 uM, consistent with Stage A. H7: the ridge
+map beats both baselines on retrieval but stays below the replicate ceiling of the target context. H8:
+mechanism ordering of Stage A (tubulin and kinase inhibitors above GPCR and ion-channel ligands) is
+reproduced in JUMP vs LINCS and JUMP vs RxRx3. H9 (dose): concordance between JUMP-U2OS (10 uM) and
+LINCS-A549 rises monotonically with the LINCS dose, i.e. part of the apparent non-transfer at low doses
+is potency, not biology. All reported before and after cell-count matching where counts exist (LINCS has
+Metadata cell counts; JUMP assembled profiles do not, so JUMP count matching uses the LINCS side only).
+
+### B5. Unit of analysis and intervals
+Compound; bootstrap over compounds blocked by scaffold, 2,000 resamples, seed 20261018.
+
+B2 clarification (2026-10-18, before any Stage B statistic was computed). Because JUMP and LINCS do not
+share a feature space, the primary H5 comparison is made with direct cosines where both sides have the
+same feature type: S_site = per-compound median over JUMP source pairs of the matched cosine of
+JUMP-Target-2 compounds (same U2OS line, different laboratories, 737 harmonised CellProfiler features);
+S_line = the Stage A pilot's matched cosine of compounds at 48 h (same laboratory, A549 vs U2OS, 904
+CellProfiler features). Both are population medians of per-compound matched cosines with their own
+mismatched nulls; the compound sets differ (Target-2 versus Target-1), which is recorded as a limitation.
+Secondary: S_site and S_line both as representational-similarity Spearman (B3a) within Stage B.
+For the RSA statistic, self-similarity entries are set to 0 in both contexts before ranking so that
+matched and mismatched pairs are treated identically. Ridge alpha is selected by efficient leave-one-out
+inside the training folds (not scaffold-blocked), which affects only the regularisation strength.
+Correction to B2 clarification (same day, before computation): JUMP-Target-1 and JUMP-Target-2 contain
+the same 302 compounds (verified by InChIKey14), so S_site and S_line are computed on the same compound
+set; the "compound sets differ" caveat is withdrawn.
+
+B7 (2026-10-18, after seeing only the per-context replicate ceilings of Stage B, before any cross-context
+statistic). Replicate ceilings at the primary dose are low in LINCS-A549 (median cosine 0.16) and
+RxRx3-HUVEC (0.15) against 0.39 in JUMP-U2OS: most library compounds are inactive at 10 uM in these
+assays, and an inactive compound cannot transfer. All Stage B cross-context statistics are therefore
+reported (i) on all shared compounds and (ii) on the "both reproducible" subset, defined before looking:
+within-context replicate ceiling cosine >= 0.2 in both contexts of the pair. The decision rule H6 is
+evaluated on subset (ii), mirroring Stage A's both-active rule.
+
+B8 (2026-10-18, after the full Stage B run; interpretation notes, no change to statistics).
+Verdicts: H5 reversed: the laboratory effect (same compounds, same U2OS line, two JUMP sources: median
+cosine 0.21, within-source ceiling 0.67) is larger than the line effect (same compounds, one laboratory,
+A549 vs U2OS: 0.32); paired difference -0.05, 95% CI -0.08 to -0.01. H6 not supported: across datasets
+(JUMP-U2OS vs LINCS-A549) only 10% of all compounds and 13% of both-reproducible compounds match
+themselves beyond chance (RSA), against 48% for JUMP source pairs with the same statistic, which validates
+the statistic. H7 not supported: the scaffold-blocked ridge map retrieves at chance (mAP 0.008 to 0.014
+against chance 0.009 to 0.024), as does the structure-only nearest-neighbour baseline. H8 partly: the
+compounds that do match across datasets are kinase, tubulin, BET and RAF inhibitors; MoA-level fractions
+are low throughout. H9 supported in direction only: match rises monotonically with LINCS dose (6% at 0.04
+uM to 10% at 10 uM). Activity transfers: Spearman 0.45 to 0.49 of consensus norm across datasets; 79% of
+compounds reproducible in LINCS or RxRx3 are reproducible in JUMP.
+Reading: within one laboratory, perturbation signatures survive a change of cell line (Stage A); across
+laboratories and feature pipelines, compound identity is largely lost even inside the same line, while
+phenotypic activity survives. The modelling target for Stage C is therefore cross-laboratory and
+cross-line harmonisation at the level of compounds, with activity and mechanism class as the first
+transferable quantities, not raw feature vectors.

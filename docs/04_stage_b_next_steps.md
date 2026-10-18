@@ -1,32 +1,26 @@
-# Stage B: where things stand (written 18 Oct 2026, end of session)
+# Status after Stage B (18 Oct 2026) and plan for Stage C
 
-Downloads in progress or done (check data/raw/*/download.log):
-- data/raw/rxrx3_core/: OpenPhenom embeddings (532 MB) and metadata (done).
-- data/raw/jump/: assembled JUMP compound well-level profiles (2.8 GB parquet, harmony-corrected) and
-  CRISPR profiles (80 MB), from manifests/profile_index.json of jump-cellpainting/datasets. If the log
-  lacks "compound_done", rerun the curl in the last commit's shell command (see git log) or re-download.
-- LINCS Cell Painting (A549): per-plate profiles live on the public gallery bucket, listable without
-  credentials:
-  https://cellpainting-gallery.s3.amazonaws.com/?list-type=2&prefix=cpg0004-lincs/broad/workspace/profiles/
-  Files per plate: <plate>_normalized_dmso.csv.gz (about 2 MB) and <plate>_normalized_feature_select.csv.gz.
-  Batch 2016_04_01_a549_48hr_batch1 (136 plates, 1,571 compounds, 6 doses) is the one to use. The GitHub
-  repo holds only DVC pointers.
+Stage A and Stage B are complete; results in README.md, rules and verdicts in prereg/PREREGISTRATION.md
+(sections B1 to B8). Scripts: 00 to 03 (Stage A), 10 to 12 (Stage B). All data under data/raw with manifest.
 
-Next scripts to write:
-1. scripts/10_download_stage_b.py: LINCS batch-1 normalized_dmso profiles for all 136 plates plus the
-   platemap/metadata (metadata/platemaps in the lincs-cell-painting repo), JUMP well metadata
-   (jump-cellpainting/datasets metadata/well.csv.gz, plate.csv.gz), and record everything in MANIFEST.md.
-2. scripts/11_build_stage_b_table.py: one table of (InChIKey14, line, dataset, dose, well profile, cell
-   count where available). Match compounds by InChIKey connectivity layer (docs/evidence/compound_overlaps.py
-   has the code). Anchor at 10 uM.
-3. Pre-register Stage B (amendment to prereg/PREREGISTRATION.md) BEFORE running: same Q1 to Q7 as Stage A,
-   plus the site-vs-line contrast using JUMP-Target-2 plates across the 12 JUMP sources, and feature-space
-   alignment learned on shared compounds under scaffold-blocked cross-validation (RxRx3 is OpenPhenom
-   embeddings, LINCS and JUMP are CellProfiler features).
-4. Reuse src/morphology_transfer/concordance.py unchanged.
+## Main findings to carry into the Genovesio proposal
+1. Within one laboratory, perturbation signatures partly survive a change of cell line (pilot: half of
+   compounds, 63% of knockouts after generic removal).
+2. The laboratory effect exceeds the cell-line effect (JUMP source pairs 0.21 vs pilot cross-line 0.32,
+   same 227 compounds), even after Harmony.
+3. Across public datasets compound identity is near chance; activity transfers (Spearman 0.43 to 0.49;
+   79% reproducibility overlap); linear maps and structure baselines fail at chance.
+4. Target expression in both lines does not predict transfer (pilot).
 
-Open scientific question from Stage A to carry forward: target expression in both lines does not predict
-transfer, for compounds or knockouts. Candidate explanations to test in Stage B: (a) annotation quality of
-target lists; (b) the conserved part of a knockout signature is a cutting/DNA-damage or proliferation
-response rather than target biology (check against copy number and essentiality from DepMap); (c) for
-compounds, off-target or physicochemical effects dominate at 10 uM.
+## Stage C candidates (pre-register before running)
+- Harmonisation benchmark: a method must at least reach the within-JUMP site concordance (48% RSA
+  match, 37% top-10) when applied across datasets. Train alignment on the 302 Target compounds present
+  everywhere, evaluate on held-out shared compounds (scaffold-blocked).
+- Methods to compare: (a) per-dataset PCA + Procrustes on shared compounds; (b) CCA; (c) contrastive
+  alignment (small MLP per dataset, InfoNCE on matched compounds, trained on Target compounds only);
+  (d) context-conditioned transport in a shared space (the Genovesio-style extension).
+- Transferable quantities first: activity (replicate ceiling / norm) and MoA class prediction across
+  datasets, with conformal prediction sets calibrated on one dataset and tested on another.
+- Add EU-OS HepG2 (cpg0036, Zenodo 13309566) as a fourth context once the harmoniser exists.
+- Open question from Stage A: why target expression does not matter; test copy-number and essentiality
+  (DepMap) for the knockouts.

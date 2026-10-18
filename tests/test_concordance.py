@@ -87,3 +87,34 @@ def test_murcko_scaffolds():
     scaf = cc.murcko_scaffolds(s)
     assert scaf.iloc[0] == scaf.iloc[1] == "c1ccccc1"
     assert scaf.iloc[2].startswith("acyclic_") and scaf.iloc[3].startswith("unparsed_")
+
+
+def test_rsa_recovers_matched_items_under_a_rotation():
+    rng = np.random.default_rng(5)
+    n, d = 60, 30
+    cons_a = rng.normal(size=(n, d))
+    rot, _ = np.linalg.qr(rng.normal(size=(d, d)))
+    cons_b = cons_a @ rot + 0.05 * rng.normal(size=(n, d))  # different feature space, same geometry
+    ids = np.arange(n)
+    res = cc.rsa_cross_context(ids, cons_a, ids, cons_b)
+    assert (res.rank_a_to_b == 1).mean() > 0.9
+    assert abs(res.null_mean.mean()) < 0.1
+
+
+def test_rsa_random_is_chance():
+    rng = np.random.default_rng(6)
+    ids = np.arange(80)
+    res = cc.rsa_cross_context(ids, rng.normal(size=(80, 20)), ids, rng.normal(size=(80, 20)))
+    assert abs((res.rank_a_to_b == 1).mean() - 1 / 80) < 0.05
+
+
+def test_ridge_map_cv_learns_linear_relation():
+    rng = np.random.default_rng(7)
+    n, d = 120, 15
+    src = rng.normal(size=(n, d))
+    W = rng.normal(size=(d, 10))
+    tgt = src @ W + 0.1 * rng.normal(size=(n, 10))
+    blocks = np.arange(n) % 17
+    res, pred = cc.ridge_map_cv(np.arange(n), src, tgt, blocks)
+    assert (res["rank"] == 1).mean() > 0.8
+    assert pred.shape == tgt.shape

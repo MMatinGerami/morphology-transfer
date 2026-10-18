@@ -270,3 +270,93 @@ def murcko_scaffolds(smiles: pd.Series) -> pd.Series:
         scaf = MurckoScaffold.MurckoScaffoldSmiles(mol=mol)
         out.append(scaf if scaf else f"acyclic_{i}")
     return pd.Series(out, index=smiles.index)
+
+
+def rsa_cross_context(
+    ids_a: np.ndarray, cons_a: np.ndarray, ids_b: np.ndarray, cons_b: np.ndarray
+) -> pd.DataFrame:
+    """Representational similarity across two contexts with different feature spaces.
+
+    Each shared item is represented, within each context, by its cosine similarities to all other shared
+    items (self-similarity set to 0 so matched and mismatched pairs are treated alike). The cross-context
+    statistic for items (i, j) is the Spearman correlation between i's similarity vector in A and j's in B.
+    Returns, per item, the matched Spearman, the mismatched-null mean, an empirical p-value and retrieval
+    ranks in both directions, exactly like `cross_context`.
+    """
+    common, ia, ib = np.intersect1d(ids_a, ids_b, return_indices=True)
+    n = len(common)
+    if n < 4:
+        raise ValueError("RSA needs at least four shared items")
+    sa = cosine_matrix(np.asarray(cons_a)[ia], np.asarray(cons_a)[ia])
+    sb = cosine_matrix(np.asarray(cons_b)[ib], np.asarray(cons_b)[ib])
+    np.fill_diagonal(sa, 0.0)
+    np.fill_diagonal(sb, 0.0)
+    ra = pd.DataFrame(sa).rank(axis=1).to_numpy()
+    rb = pd.DataFrame(sb).rank(axis=1).to_numpy()
+    ra = ra - ra.mean(axis=1, keepdims=True)
+    rb = rb - rb.mean(axis=1, keepdims=True)
+    ra /= np.maximum(np.linalg.norm(ra, axis=1, keepdims=True), EPS)
+    rb /= np.maximum(np.linalg.norm(rb, axis=1, keepdims=True), EPS)
+    sim = ra @ rb.T  # Spearman between row i of A and row j of B
+    diag = np.diag(sim).copy()
+    off = sim.copy()
+    np.fill_diagonal(off, np.nan)
+    p = (1 + np.nansum(off >= diag[:, None], axis=1)) / n
+    rank_ab = 1 + np.nansum(off > diag[:, None], axis=1)
+    rank_ba = 1 + np.nansum(off > diag[None, :], axis=0)
+    return pd.DataFrame(
+        {
+            "rsa_spearman": diag,
+            "null_mean": np.nanmean(off, axis=1),
+            "p_empirical": p,
+            "rank_a_to_b": rank_ab,
+            "rank_b_to_a": rank_ba,
+            "n_candidates": n,
+        },
+        index=pd.Index(common, name="group"),
+    )
+
+
+def ridge_map_cv(
+    ids: np.ndarray,
+    source: np.ndarray,
+    target: np.ndarray,
+    blocks: np.ndarray,
+    n_folds: int = 5,
+    alphas: tuple[float, ...] = (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0),
+    seed: int = 20261018,
+) -> pd.DataFrame:
+    """Predict target-context consensus from source-context consensus with a ridge map.
+
+    Folds are blocked by `blocks` (e.g. scaffolds) so no held-out compound shares a scaffold with a
+    training compound. For each held-out item, the prediction is ranked by cosine against every item's
+    true target consensus; rank 1 means the prediction is closest to the right compound. Returns per-item
+    rank, cosine to the truth, and the chosen alpha per fold.
+    """
+    from sklearn.linear_model import RidgeCV
+    from sklearn.model_selection import GroupKFold
+
+    source = np.asarray(source, dtype=float)
+    target = np.asarray(target, dtype=float)
+    blocks = np.asarray(blocks)
+    n = len(ids)
+    rng = np.random.default_rng(seed)
+    # shuffle block labels' fold assignment by permuting unique blocks
+    uniq = np.unique(blocks)
+    perm = {b: k for k, b in enumerate(rng.permutation(uniq))}
+    groups = np.array([perm[b] for b in blocks])
+    pred = np.empty_like(target)
+    alpha_used = np.empty(n)
+    for train, test in GroupKFold(n_splits=n_folds).split(source, target, groups):
+        model = RidgeCV(alphas=alphas).fit(source[train], target[train])
+        pred[test] = model.predict(source[test])
+        alpha_used[test] = model.alpha_
+    sim = cosine_matrix(pred, target)  # predictions x true consensuses
+    diag = np.diag(sim).copy()
+    off = sim.copy()
+    np.fill_diagonal(off, np.nan)
+    rank = 1 + np.nansum(off > diag[:, None], axis=1)
+    return pd.DataFrame(
+        {"cosine_to_truth": diag, "rank": rank, "alpha": alpha_used, "n_candidates": n},
+        index=pd.Index(ids, name="group"),
+    ), pred

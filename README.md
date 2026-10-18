@@ -98,6 +98,68 @@ two instead of four U2OS plates). Cell count is a proxy derived from object numb
 profiles, not a direct count. The generic-response decomposition has an artefact for sets with many
 inactive perturbations (inactive items become "minus generic"), so it is used for knockouts only.
 
+## Stage B results (across datasets: JUMP-U2OS, LINCS-A549, RxRx3-HUVEC)
+
+Stage B asks the same question across laboratories, where feature spaces also differ (JUMP: 737
+harmonised CellProfiler features; LINCS: 1,719 CellProfiler features normalised to DMSO; RxRx3-core:
+384-d OpenPhenom embeddings centred on intron-control wells). Because the spaces differ, each compound is
+represented inside each dataset by its similarity to all other shared compounds, and the two
+representations are compared by Spearman correlation ("representational similarity"), with the same
+mismatched-pair null as Stage A. The statistic is validated on a known positive: pairs of JUMP
+laboratories that profiled the same 302 compounds in the same U2OS line recover 48% of compounds
+(top-10 retrieval 39%). Design and rules: `prereg/PREREGISTRATION.md`, sections B1 to B8.
+
+| | Same line, other laboratory (JUMP sources, U2OS, 302 cpds) | Same laboratory, other line (pilot, A549 vs U2OS) | JUMP-U2OS vs LINCS-A549 (1,163 cpds) | JUMP-U2OS vs RxRx3-HUVEC (1,294) | LINCS-A549 vs RxRx3-HUVEC (752) |
+|---|---|---|---|---|---|
+| Replicate ceiling within context (median cosine) | 0.67 | 0.55 to 0.84 | 0.39 / 0.16 | 0.39 / 0.15 | 0.16 / 0.15 |
+| Same compound matched across contexts (median cosine) | **0.21** | **0.32** | n/a (different features) | n/a | n/a |
+| Compounds matching themselves beyond chance (p < 0.05) | 38% (direct), 48% (RSA) | 45 to 53% | **10%** (13% of both-reproducible) | 8% (12%) | 9% (20%) |
+| Top-10 retrieval | 37% | 39 to 50% | 1.7% (chance 0.9%) | 1.0% (0.8%) | 2.8% (1.3%) |
+| Ridge map (scaffold-blocked CV), mAP vs chance | | | 0.010 vs 0.024 | 0.009 vs 0.024 | 0.011 vs 0.024 |
+| Activity transfer: Spearman of signature strength | | 0.86 | **0.49** | **0.45** | **0.43** |
+| Reproducible in LINCS or RxRx3 and also reproducible in JUMP | | 78 to 86% | 79% | 79% | 61% |
+
+What this says:
+
+1. **The laboratory effect is larger than the cell-line effect.** On the same 227 compounds, the same
+   compound in the same line in two JUMP laboratories agrees less (median cosine 0.21, within-laboratory
+   ceiling 0.67) than the same compound in two lines in one laboratory (0.32; paired difference 0.05,
+   95% CI 0.01 to 0.08). This is after JUMP's own Harmony batch correction.
+2. **Across datasets, compound identity is almost lost; activity survives.** Only 10 to 13% of compounds
+   match themselves between JUMP and LINCS beyond chance, the ridge map and a structure-only
+   nearest-neighbour baseline both retrieve at chance, and this holds for compounds that are reproducible
+   in both datasets. But how strongly a compound perturbs morphology transfers with rank correlation
+   0.43 to 0.49, and 79% of compounds reproducible in LINCS or RxRx3 are reproducible in JUMP. Match rises
+   monotonically with LINCS dose (6% at 0.04 uM to 10% at 10 uM): part of the loss is potency.
+3. **The compounds that do cross datasets are the broad antiproliferative ones** (dasatinib, encorafenib,
+   AZD8931, alectinib, mebendazole, I-BET-762), the same classes that transferred across lines in the pilot.
+
+Reading, in one sentence: within one laboratory a perturbation's signature partly survives a change of cell
+line; across laboratories and feature pipelines it does not, while phenotypic activity does. For anyone who
+wants to port the JUMP atlas to another cell model, the first obstacle is not biology but harmonisation,
+and the first transferable quantities are activity and mechanism class, not feature vectors.
+
+<p align="center"><img src="results/figures/fig10_site_vs_line.png" width="60%"></p>
+
+*Figure 3. Site effect versus line effect on the same compounds.*
+
+### Limitations of Stage B
+
+Time points differ (JUMP and LINCS 48 h, RxRx3 unknown), the JUMP assembled profiles are already
+batch-corrected whereas LINCS and RxRx3 are only plate-normalised, representational similarity is a
+conservative statistic when most anchors are inactive (mitigated by the reproducible-anchor analysis,
+which gives the same picture), and the Harmony-corrected JUMP features are anonymised, so a direct
+feature-level comparison with LINCS was not possible. Cell counts are proxies.
+
+### What Stage C should do
+
+The modelling target is cross-laboratory and cross-line harmonisation at the compound level, evaluated
+exactly as here (scaffold-blocked, against replicate ceilings, against the within-JUMP site effect as the
+benchmark a harmoniser must at least reach). Candidate approaches: contrastive alignment trained on the
+302 Target compounds present in every context, with held-out compounds for evaluation; predicting
+activity and mechanism class rather than raw profiles; and conformal confidence on which compounds'
+signatures can be trusted in a new context.
+
 ## Reproduce
 
 ```bash
