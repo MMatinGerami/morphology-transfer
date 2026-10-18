@@ -36,7 +36,11 @@ showed inflate every shared-layout comparison.
    signatures), the nearest-neighbour distance ranks its errors (Spearman 0.56), and conformal bounds
    cover at the nominal level. Knockout transfer, at the guide level, is guide-specific plus proliferation
    arrest, not target biology; copy number is irrelevant.
-5. **A bridge plate removes the laboratory loss on unseen compounds, not the line loss.** Contrastive
+5. **The map does not yet generalise to a line never seen perturbed.** Trained on U2OS to HepG2 and
+   applied to A549 through a basal descriptor, it falls to 11% against 31% for copying; with 200 paired
+   A549 compounds it only matches copying. This is the gap: the line-specific map needs thousands of
+   paired compounds per line and a representation of context that carries over between lines.
+6. **A bridge plate removes the laboratory loss on unseen compounds, not the line loss.** Contrastive
    alignment trained on bridge compounds brings held-out compounds from 43% to 73% across laboratories
    (within-laboratory ceiling 71%; Harmony 42%), but only from 17% to 19% when laboratory and line change
    together. What is lost across lines behaves like biology to be predicted, not noise to be corrected.
