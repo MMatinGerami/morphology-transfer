@@ -107,12 +107,13 @@ Pilot, polished (`scripts/02` and `03`, prereg A, C10):
   kinase inhibitors 7 of 12, against GPCR ligands 17 of 60 and ion-channel ligands 6 of 25 (classes with
   fewer than ten members are not interpreted).
 - Knockouts share a large generic response within a line (mismatched-pair cosine 0.23 to 0.41). After
-  removing it and polishing, 22% of knockouts match across lines; knockouts of genes expressed in both lines
-  (HPA nTPM >= 1) transfer better than knockouts of genes absent from one line at 96 h (specific cosine
-  0.18 vs 0.10, p = 0.013; matching 32% vs 16%, p = 0.027), not at 144 h. For compounds, cross-line
-  transfer correlates weakly with the expression of the annotated target in the less-expressing line
-  (Spearman 0.17, p = 0.009 at 48 h); a dichotomised test is not significant. Both effects appear only
-  after position correction.
+  removing it and polishing, 22% of knockouts match across lines at the gene level, and knockouts of
+  genes expressed in both lines (HPA nTPM >= 1) match better at 96 h (32% vs 16%, p = 0.027). Section 5
+  shows that this is carried by guide-specific and proliferation-related signal, not by target biology.
+  For compounds, cross-line transfer correlates weakly with the expression of the annotated target in the
+  less-expressing line (Spearman 0.17, p = 0.009 at 48 h); a dichotomised test is not significant.
+- Sensitivity: with the unselected feature variant (5,672 features, no selection step on the analysed
+  data) the compound numbers are 33% and 31%; conclusions unchanged.
 - The within-line time effect (24 h vs 48 h, cosine 0.6) remains smaller than the line effect.
 - ORFs replicate poorly in this pilot (the authors' own replicability is 4 to 37%) and are not used.
 
@@ -164,6 +165,45 @@ predicted rather than corrected.
 <p align="center"><img src="results/figures/fig14_harmonisation_polished.png" width="95%"></p>
 
 *Figure 2. Harmonisation benchmark on held-out compounds (right: matching beyond chance).*
+
+### 5. Knockouts: what transfers is guide-specific and proliferation-related, not target biology
+
+Guide level (`scripts/30` and `31`, prereg D1, D2; 117 genes with two guides, polished, generic response
+removed). The same guide transfers across lines (cosine 0.12 at 96 h and 144 h; 0.17 for genes expressed
+in both lines; about half of its within-line ceiling of 0.27 to 0.31), a different guide against the same
+gene barely does (0.03 to 0.04, 8 to 12% beyond chance), and two guides of one gene agree only weakly
+even within one line (0.06 to 0.11). Same-guide minus other-guide: +0.09 to +0.13, every 95% CI above
+zero. Copy number of the target locus (DepMap 24Q4) does not explain it (Spearman -0.07), but knockouts
+of genes essential in both lines transfer twice as well (0.27 vs 0.12). So the knockout arm says the same
+thing as the compound arm: what crosses a cell-line change is the proliferation-arrest response plus a
+guide-specific residue, and the earlier statements about "knockout biology" transferring are withdrawn.
+
+### 6. Predicting the other line: a learned map beats copying, and knows when it is guessing
+
+EU-OPENSCREEN, same laboratory, 2,444 compounds, U2OS to HepG2 (`scripts/32`, prereg D3). Five
+scaffold-blocked folds; every predictor is scored on held-out compounds by whether the predicted HepG2
+signature retrieves the true one among all held-out compounds (p < 0.05, chance 5%).
+
+| Predictor of the HepG2 signature | Held-out compounds matched | Strong U2OS signatures | Cosine to truth |
+|---|---|---|---|
+| HepG2 split-half ceiling | **71%** | | 0.50 |
+| Copy the U2OS signature | 21% | 26% | 0.09 |
+| Mean HepG2 profile | 5% | 7% | -0.06 |
+| 5-nearest neighbours in U2OS space | 30% | 39% | 0.36 |
+| Ridge map / PLS map | 30% / 28% | 39% / 37% | 0.35 / 0.32 |
+| Two-layer network, cosine loss | **35%** | **44%** | 0.46 |
+
+The network beats copying by 15 points (95% CI 13 to 17) and reaches half of the ceiling. Its errors are
+predictable: the distance of a compound to its nearest training compound in U2OS space ranks the error
+with Spearman 0.56 (0.53 to 0.59), the disagreement among eleven laboratories' U2OS signatures ranks it
+too (0.30, n = 127), and strong U2OS signatures are predicted better (-0.55). Split-conformal lower bounds
+on cosine-to-truth at the 90% level cover 91% of held-out compounds (88 to 93% within distance terciles).
+This is the baseline the internship's context-conditioned model has to beat, with its uncertainty already
+calibrated.
+
+<p align="center"><img src="results/figures/fig16_predict_hepg2.png" width="70%"></p>
+
+*Figure 3. Predicting a compound's HepG2 signature from its U2OS signature, held-out compounds.*
 
 ## What this does and does not show
 

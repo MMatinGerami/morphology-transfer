@@ -94,7 +94,11 @@ def main() -> None:
         plates = [g for _, g in group.groupby("Metadata_Plate")]
         feats = None
         for g in plates:
-            f = {c for c in g.columns if not c.startswith("Metadata_") and g[c].notna().any()}
+            f = {
+                c
+                for c in g.columns
+                if not c.startswith("Metadata_") and g[c].notna().all() and g[c].std() > 0
+            }
             feats = f if feats is None else feats & f
         feats = sorted(feats)
         counts.append((ptype, len(plates), len(feats)))

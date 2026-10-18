@@ -467,3 +467,81 @@ Conclusion as it now stands: a change of cell line costs at least as much as a c
 within a consortium that shares one protocol it costs clearly more; bridge-compound alignment removes most
 of the laboratory loss on unseen compounds and part of the line loss only when the two lines were
 profiled in one laboratory.
+
+## Stage D pre-registration, part 1: guide-level knockouts (added 2026-10-18, before computing)
+
+### D1. Is the transferable part of a knockout signature on-target biology or guide-specific?
+Pilot CRISPR arm: 130 genes, 117 with two guides, each guide in one well per plate, four plates per line
+and time point. Polished profiles, generic response removed per context (leave-one-out, as in A2).
+Statistics at the guide level:
+- Within-line cross-guide agreement: cosine between the two guides of the same gene in the same line (the
+  on-target consistency ceiling), with the mismatched null over other genes' guides.
+- Cross-line same-guide: guide g in A549 versus the same guide g in U2OS.
+- Cross-line other-guide same-gene: guide g1 in A549 versus guide g2 of the same gene in U2OS.
+Decision rule H16: if what transfers is on-target biology, cross-line other-guide-same-gene concordance
+equals cross-line same-guide concordance (paired difference, 95% CI over genes includes zero); if what
+transfers is guide-specific (cutting toxicity, off-target), same-guide exceeds other-guide. Reported for
+96 h and 144 h, with and without restriction to genes expressed in both lines (HPA nTPM >= 1).
+### D2. Copy number
+DepMap 24Q4 gene-level copy number (OmicsCNGene) for A549 and U2OS (ACH ids from Model.csv), and
+Chronos gene effect for the same lines. Exploratory: Spearman of cross-line knockout concordance with the
+minimum copy number of the target locus across the two lines and with the mean gene effect; expectation
+under the cutting-toxicity explanation: concordance rises with copy number regardless of expression.
+
+D1 verdict (2026-10-19). Specific-part, polished, 234 guides (117 genes with two guides). Within-line
+same-guide split-half ceiling 0.27 to 0.31; within-line other-guide same-gene 0.06 to 0.11; cross-line
+same-guide 0.12 (96 h) and 0.12 (144 h), 0.17 for genes expressed in both lines; cross-line other-guide
+same-gene 0.04 and 0.03 (0.07 and 0.01 for expressed genes), 8 to 12% beyond chance (chance 5%). H16:
+same-guide exceeds other-guide by 0.09 to 0.13 (95% CIs exclude zero) in every subset. Verdict: the
+knockout signal that reproduces and transfers is predominantly guide-specific; the gene-level on-target
+component is small in this pilot, so the earlier statements about knockout transfer and about expressed
+genes transferring better are reinterpreted as guide-level effects. This is consistent with the pilot
+authors' own 7 to 17% sister-guide matching. The knockout arm is therefore not used for any claim about
+gene biology until guide-specific effects (cutting toxicity, off-target) are modelled; D2 tests copy number.
+
+## Stage D pre-registration, part 2: predicting the other line (added 2026-10-19, before computing)
+
+### D3. Can a compound's HepG2 signature be predicted from its U2OS signature?
+Data: EU-OPENSCREEN FMP U2OS and FMP HepG2 (same laboratory, 2,464 compounds, polished, named features),
+with JUMP-Target-2 (11 laboratories, U2OS) and the pilot (A549, U2OS) as additional U2OS and A549 sources
+for the 128 Target compounds present in EU-OS; features = named intersection of EU-OS and the Target-2
+panel. Task: for a held-out compound (5 folds, scaffold-blocked), predict its HepG2 consensus from its
+U2OS consensus; score by retrieval of the true HepG2 consensus among all held-out compounds' HepG2
+consensuses (fraction p < 0.05 against the mismatched null; top-10), and by cosine to the truth, against
+the HepG2 split-half ceiling.
+Predictors, in order: P0 copy the U2OS signature (identity map); P1 the mean HepG2 signature of training
+compounds (uninformative); P2 nearest training neighbour in U2OS space, returning its HepG2 signature
+(k-NN transfer, k = 1 and 5); P3 ridge map U2OS -> HepG2 fitted on training compounds (alpha by inner
+LOO); P4 reduced-rank (PLS) map, 20 components; P5 a two-layer MLP (256 hidden, dropout 0.1) trained on
+training compounds, Apple MPS, 50 epochs, early stopping on an inner validation fold.
+Uncertainty: for each held-out compound, the disagreement between the U2OS signatures from different
+sources (JUMP laboratories, FMP, pilot; available for the 128 Target compounds) and the k-NN neighbour
+distance are tested as predictors of the prediction's cosine error (Spearman); split-conformal intervals
+on the cosine-to-truth are calibrated on training folds and their coverage reported on held-out folds.
+Decision rules. H17: at least one learned predictor (P2 to P5) beats P0 and P1 on retrieval (paired
+difference of the matching indicator, 95% CI over compounds excludes zero). H18: the k-NN distance or
+the source disagreement ranks errors (Spearman with cosine-to-truth, 95% CI excludes zero). H19 (reported):
+the gap between the best predictor and the HepG2 ceiling, and whether it is smaller for compounds whose
+U2OS signature is strong (replicate ceiling >= 0.2) than for weak ones.
+
+D2 verdict (2026-10-19). DepMap 24Q4, A549 = ACH-000681, U2OS = ACH-000364. Same-guide cross-line
+concordance at 96 h is unrelated to the minimum copy number of the target locus (Spearman -0.07, p = 0.44,
+n = 124) and to mean Chronos gene effect (-0.02, p = 0.85); other-guide concordance is weakly related to
+gene effect (-0.19, p = 0.045). Knockouts of genes essential in both lines (effect < -0.5) transfer much
+better than the rest (same-guide cosine 0.27 vs 0.12). Reading: copy-number cutting toxicity does not
+explain guide-level transfer; what transfers for knockouts, as for compounds, is the proliferation-arrest
+response, and the guide-specific part on top of it remains unexplained.
+
+D3 verdict (2026-10-19, full run, 5 scaffold-blocked folds, 2,444 compounds). HepG2 split-half ceiling:
+matching 71%, cosine 0.50. Held-out compounds, matching beyond chance: copy the U2OS signature 21%; mean
+HepG2 profile 5%; 1-NN 28%; 5-NN 30%; ridge 30%; PLS 28%; MLP 35% (44% for compounds with a strong U2OS
+signature). H17 supported: MLP minus identity +15 points (13 to 17), minus mean +30 (28 to 32). H18
+supported: the nearest-neighbour distance in U2OS space ranks the MLP's errors (Spearman 0.56, 0.53 to
+0.59); the disagreement among U2OS sources, available for 127 Target compounds, also does (0.30, 0.13 to
+0.46); strong U2OS signatures are predicted better (-0.55). Split-conformal lower bounds on cosine-to-
+truth at the 90% level cover 91% on held-out compounds overall and 88, 93 and 91% within distance
+terciles. H19: the best predictor reaches half of the ceiling (35% of 71%); the gap is smaller for
+strong U2OS signatures (44%).
+Sensitivity (C9.21): with the unselected pilot feature variant (5,672 features, no selection step), the
+polished compound results are 33% (24 h) and 31% (48 h) matching against 38% and 34% with the authors'
+selected set; count-residualised 12 to 16%; conclusions unchanged.

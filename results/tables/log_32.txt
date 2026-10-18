@@ -1,0 +1,51 @@
+452 named features shared by EU-OS and the Target-2 panel
+2444 compounds; HepG2 ceiling median 0.504; U2OS ceiling median 0.365
+fold 0 done
+fold 1 done
+fold 2 done
+fold 3 done
+fold 4 done
+statistic                cosine_to_truth_median  fraction_p<0.05  top10
+predictor   subset                                                     
+P0_identity all                           0.092            0.205  0.049
+            strong_u2os                   0.132            0.260  0.067
+P1_mean     all                          -0.064            0.050  0.004
+            strong_u2os                   0.015            0.067  0.005
+P2_knn1     all                           0.287            0.276  0.090
+            strong_u2os                   0.385            0.363  0.124
+P2_knn5     all                           0.360            0.296  0.085
+            strong_u2os                   0.458            0.386  0.118
+P3_ridge    all                           0.348            0.303  0.075
+            strong_u2os                   0.463            0.393  0.103
+P4_pls      all                           0.324            0.280  0.068
+            strong_u2os                   0.433            0.366  0.094
+P5_mlp      all                           0.460            0.350  0.086
+            strong_u2os                   0.550            0.444  0.119
+chance      all                             NaN              NaN  0.004
+predictor              subset                        statistic  value  ci_low  ci_high    n
+  ceiling                 all   hepg2_split_half_cosine_median  0.504     NaN      NaN 2444
+  ceiling                 all hepg2_split_half_fraction_p<0.05  0.708     NaN      NaN 2444
+  ceiling                 all           hepg2_split_half_top10  0.494     NaN      NaN 2444
+  P2_knn1   minus_P0_identity         H17_paired_diff_matching  0.072   0.052    0.092 2444
+  P2_knn1       minus_P1_mean         H17_paired_diff_matching  0.226   0.208    0.246 2444
+  P2_knn5   minus_P0_identity         H17_paired_diff_matching  0.092   0.070    0.112 2444
+  P2_knn5       minus_P1_mean         H17_paired_diff_matching  0.246   0.226    0.267 2444
+ P3_ridge   minus_P0_identity         H17_paired_diff_matching  0.098   0.081    0.117 2444
+ P3_ridge       minus_P1_mean         H17_paired_diff_matching  0.252   0.234    0.273 2444
+   P4_pls   minus_P0_identity         H17_paired_diff_matching  0.075   0.057    0.094 2444
+   P4_pls       minus_P1_mean         H17_paired_diff_matching  0.230   0.211    0.249 2444
+   P5_mlp   minus_P0_identity         H17_paired_diff_matching  0.145   0.126    0.167 2444
+   P5_mlp       minus_P1_mean         H17_paired_diff_matching  0.300   0.280    0.322 2444
+   P5_mlp        knn_distance     H18_spearman_signal_vs_error  0.560   0.530    0.587 2444
+   P5_mlp source_disagreement     H18_spearman_signal_vs_error  0.301   0.128    0.456  127
+   P5_mlp        ceiling_u2os     H18_spearman_signal_vs_error -0.547  -0.576   -0.516 2436
+   P5_mlp           conformal            lower_bound_cosine_90 -0.009     NaN      NaN 1183
+   P5_mlp           conformal                 coverage_on_test  0.914     NaN      NaN 1261
+   P5_mlp      conformal_near            lower_bound_cosine_90  0.289     NaN      NaN  407
+   P5_mlp      conformal_near                 coverage_on_test  0.882     NaN      NaN  408
+   P5_mlp       conformal_mid            lower_bound_cosine_90 -0.031     NaN      NaN  377
+   P5_mlp       conformal_mid                 coverage_on_test  0.931     NaN      NaN  437
+   P5_mlp       conformal_far            lower_bound_cosine_90 -0.099     NaN      NaN  399
+   P5_mlp       conformal_far                 coverage_on_test  0.909     NaN      NaN  416
+done
+DONE
