@@ -1,0 +1,149 @@
+features: JUMP 737, LINCS 1719, RxRx3 384
+primary-dose wells: LINCS 9161 (1544 compounds, median dose 10.00), RxRx3 7197 (1643 compounds, median dose 10.00)
+JUMP_U2OS: 2005 compounds, replicate ceiling median cosine 0.391
+LINCS_A549: 1544 compounds, replicate ceiling median cosine 0.159
+RxRx3_HUVEC: 1643 compounds, replicate ceiling median cosine 0.149
+ lincs_dose_uM    n  rsa_spearman_median  fraction_p<0.05    top10
+      0.041152 1158             0.007157         0.064767 0.009499
+      0.123460 1158             0.005006         0.056995 0.009499
+      0.370370 1158             0.008922         0.067358 0.011226
+      1.111100 1158             0.011437         0.068221 0.013817
+      3.333300 1158             0.014646         0.094128 0.016408
+     10.000000 1158             0.022558         0.102763 0.018135
+                          context                                         statistic     value    n  ci_low  ci_high
+          JUMP_U2OS_within_source           target2_replicate_ceiling_cosine_median     0.665 2708     NaN      NaN
+ RSA_validation_JUMP_source_pairs             rsa_fraction_p<0.05_median_over_pairs     0.482   36     NaN      NaN
+ RSA_validation_JUMP_source_pairs                       rsa_top10_median_over_pairs     0.387   36     NaN      NaN
+         JUMP_U2OS_across_sources                         site_effect_cosine_median     0.245  301   0.222    0.288
+         JUMP_U2OS_across_sources                           site_effect_null_median     0.023  301   0.018    0.026
+         JUMP_U2OS_across_sources                       site_effect_fraction_p<0.05     0.379  301   0.350    0.409
+         JUMP_U2OS_across_sources                                         n_sources     9.000  301     NaN      NaN
+         JUMP_U2OS_across_sources                 retrieval_top10_median_over_pairs     0.374  301     NaN      NaN
+H5_site_minus_line_same_compounds                   median_paired_difference_cosine    -0.052  227  -0.077   -0.010
+H5_site_minus_line_same_compounds               line_effect_pilot_48h_cosine_median     0.315  227     NaN      NaN
+H5_site_minus_line_same_compounds                         site_effect_cosine_median     0.214  227     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                               rsa_spearman_median     0.023 1163   0.017    0.028
+          JUMP_U2OS_vs_LINCS_A549                                   rsa_null_median    -0.001 1163  -0.005    0.002
+          JUMP_U2OS_vs_LINCS_A549                               rsa_fraction_p<0.05     0.100 1163   0.084    0.115
+          JUMP_U2OS_vs_LINCS_A549          rsa_reproducible_anchors_spearman_median     0.055  454   0.046    0.068
+          JUMP_U2OS_vs_LINCS_A549              rsa_reproducible_anchors_null_median     0.040  454   0.029    0.049
+          JUMP_U2OS_vs_LINCS_A549          rsa_reproducible_anchors_fraction_p<0.05     0.088  454   0.062    0.114
+          JUMP_U2OS_vs_LINCS_A549     rsa_reproducible_anchors_retrieval_a_to_b_mAP     0.025  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549   rsa_reproducible_anchors_retrieval_a_to_b_top10     0.044  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549             rsa_spearman_median_both_reproducible     0.079  454   0.059    0.092
+          JUMP_U2OS_vs_LINCS_A549             rsa_fraction_p<0.05_both_reproducible     0.128  454   0.099    0.159
+          JUMP_U2OS_vs_LINCS_A549                               n_both_reproducible   454.000 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549        rsa_retrieval_a_to_b_mAP_both_reproducible     0.013  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549      rsa_retrieval_a_to_b_top10_both_reproducible     0.022  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549        rsa_retrieval_b_to_a_mAP_both_reproducible     0.016  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549      rsa_retrieval_b_to_a_top10_both_reproducible     0.029  454     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549               activity_spearman_replicate_ceiling     0.340 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                  activity_spearman_consensus_norm     0.492 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549 fraction_reproducible_in_A_also_reproducible_in_B     0.542  837     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549 fraction_reproducible_in_B_also_reproducible_in_A     0.791  574     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                          rsa_retrieval_a_to_b_mAP     0.010 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                         rsa_retrieval_a_to_b_top5     0.009 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                        rsa_retrieval_a_to_b_top10     0.017 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                          rsa_retrieval_b_to_a_mAP     0.009 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                         rsa_retrieval_b_to_a_top5     0.004 1163     NaN      NaN
+          JUMP_U2OS_vs_LINCS_A549                        rsa_retrieval_b_to_a_top10     0.012 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                  mean_profile_mAP     0.007 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                ridge_alpha_median  1000.000 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                         ridge_mAP     0.010 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                   tanimoto_nn_mAP     0.012 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                       ridge_top10     0.016 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                                 tanimoto_nn_top10     0.021 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                      ridge_cosine_to_truth_median     0.073 1163     NaN      NaN
+    ridge_JUMP_U2OS_to_LINCS_A549                   target_replicate_ceiling_median     0.178 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                  mean_profile_mAP     0.007 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                ridge_alpha_median 10000.000 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                         ridge_mAP     0.007 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                   tanimoto_nn_mAP     0.022 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                       ridge_top10     0.016 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                                 tanimoto_nn_top10     0.057 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                      ridge_cosine_to_truth_median     0.007 1163     NaN      NaN
+    ridge_LINCS_A549_to_JUMP_U2OS                   target_replicate_ceiling_median     0.363 1163     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                               rsa_spearman_median     0.014 1294   0.007    0.019
+         JUMP_U2OS_vs_RxRx3_HUVEC                                   rsa_null_median    -0.008 1294  -0.010   -0.005
+         JUMP_U2OS_vs_RxRx3_HUVEC                               rsa_fraction_p<0.05     0.084 1294   0.070    0.100
+         JUMP_U2OS_vs_RxRx3_HUVEC          rsa_reproducible_anchors_spearman_median     0.090  438   0.076    0.110
+         JUMP_U2OS_vs_RxRx3_HUVEC              rsa_reproducible_anchors_null_median     0.046  438   0.030    0.060
+         JUMP_U2OS_vs_RxRx3_HUVEC          rsa_reproducible_anchors_fraction_p<0.05     0.142  438   0.110    0.178
+         JUMP_U2OS_vs_RxRx3_HUVEC     rsa_reproducible_anchors_retrieval_a_to_b_mAP     0.030  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC   rsa_reproducible_anchors_retrieval_a_to_b_top10     0.053  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC             rsa_spearman_median_both_reproducible     0.061  438   0.045    0.082
+         JUMP_U2OS_vs_RxRx3_HUVEC             rsa_fraction_p<0.05_both_reproducible     0.116  438   0.087    0.150
+         JUMP_U2OS_vs_RxRx3_HUVEC                               n_both_reproducible   438.000 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC        rsa_retrieval_a_to_b_mAP_both_reproducible     0.012  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC      rsa_retrieval_a_to_b_top10_both_reproducible     0.014  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC        rsa_retrieval_b_to_a_mAP_both_reproducible     0.016  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC      rsa_retrieval_b_to_a_top10_both_reproducible     0.025  438     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC               activity_spearman_replicate_ceiling     0.322 1293     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                  activity_spearman_consensus_norm     0.450 1293     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC fraction_reproducible_in_A_also_reproducible_in_B     0.471  929     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC fraction_reproducible_in_B_also_reproducible_in_A     0.791  554     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                          rsa_retrieval_a_to_b_mAP     0.009 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                         rsa_retrieval_a_to_b_top5     0.005 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                        rsa_retrieval_a_to_b_top10     0.010 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                          rsa_retrieval_b_to_a_mAP     0.010 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                         rsa_retrieval_b_to_a_top5     0.008 1294     NaN      NaN
+         JUMP_U2OS_vs_RxRx3_HUVEC                        rsa_retrieval_b_to_a_top10     0.012 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                  mean_profile_mAP     0.006 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                ridge_alpha_median  1000.000 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                         ridge_mAP     0.009 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                   tanimoto_nn_mAP     0.013 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                       ridge_top10     0.012 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                                 tanimoto_nn_top10     0.028 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                      ridge_cosine_to_truth_median     0.198 1294     NaN      NaN
+   ridge_JUMP_U2OS_to_RxRx3_HUVEC                   target_replicate_ceiling_median     0.144 1293     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                  mean_profile_mAP     0.006 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                ridge_alpha_median  1000.000 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                         ridge_mAP     0.014 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                   tanimoto_nn_mAP     0.020 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                       ridge_top10     0.024 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                                 tanimoto_nn_top10     0.050 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                      ridge_cosine_to_truth_median     0.250 1294     NaN      NaN
+   ridge_RxRx3_HUVEC_to_JUMP_U2OS                   target_replicate_ceiling_median     0.343 1294     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                               rsa_spearman_median     0.047  752   0.033    0.062
+        LINCS_A549_vs_RxRx3_HUVEC                                   rsa_null_median     0.044  752   0.040    0.048
+        LINCS_A549_vs_RxRx3_HUVEC                               rsa_fraction_p<0.05     0.094  752   0.072    0.117
+        LINCS_A549_vs_RxRx3_HUVEC          rsa_reproducible_anchors_spearman_median     0.167  197   0.146    0.178
+        LINCS_A549_vs_RxRx3_HUVEC              rsa_reproducible_anchors_null_median     0.112  197   0.106    0.116
+        LINCS_A549_vs_RxRx3_HUVEC          rsa_reproducible_anchors_fraction_p<0.05     0.102  197   0.057    0.147
+        LINCS_A549_vs_RxRx3_HUVEC     rsa_reproducible_anchors_retrieval_a_to_b_mAP     0.053  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC   rsa_reproducible_anchors_retrieval_a_to_b_top10     0.107  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC             rsa_spearman_median_both_reproducible     0.238  197   0.224    0.247
+        LINCS_A549_vs_RxRx3_HUVEC             rsa_fraction_p<0.05_both_reproducible     0.198  197   0.142    0.258
+        LINCS_A549_vs_RxRx3_HUVEC                               n_both_reproducible   197.000  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC        rsa_retrieval_a_to_b_mAP_both_reproducible     0.035  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC      rsa_retrieval_a_to_b_top10_both_reproducible     0.061  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC        rsa_retrieval_b_to_a_mAP_both_reproducible     0.020  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC      rsa_retrieval_b_to_a_top10_both_reproducible     0.056  197     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC               activity_spearman_replicate_ceiling     0.356  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                  activity_spearman_consensus_norm     0.433  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC fraction_reproducible_in_A_also_reproducible_in_B     0.566  348     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC fraction_reproducible_in_B_also_reproducible_in_A     0.606  325     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                          rsa_retrieval_a_to_b_mAP     0.017  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                         rsa_retrieval_a_to_b_top5     0.013  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                        rsa_retrieval_a_to_b_top10     0.028  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                          rsa_retrieval_b_to_a_mAP     0.013  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                         rsa_retrieval_b_to_a_top5     0.011  752     NaN      NaN
+        LINCS_A549_vs_RxRx3_HUVEC                        rsa_retrieval_b_to_a_top10     0.029  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                  mean_profile_mAP     0.010  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                ridge_alpha_median 10000.000  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                         ridge_mAP     0.011  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                   tanimoto_nn_mAP     0.015  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                       ridge_top10     0.013  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                                 tanimoto_nn_top10     0.027  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                      ridge_cosine_to_truth_median     0.007  752     NaN      NaN
+  ridge_LINCS_A549_to_RxRx3_HUVEC                   target_replicate_ceiling_median     0.149  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                  mean_profile_mAP     0.010  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                ridge_alpha_median 10000.000  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                         ridge_mAP     0.008  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                   tanimoto_nn_mAP     0.016  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                       ridge_top10     0.013  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                                 tanimoto_nn_top10     0.024  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                      ridge_cosine_to_truth_median     0.138  752     NaN      NaN
+  ridge_RxRx3_HUVEC_to_LINCS_A549                   target_replicate_ceiling_median     0.097  752     NaN      NaN
+done
+done2312

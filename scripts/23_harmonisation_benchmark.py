@@ -146,8 +146,9 @@ def s3_contrastive(
     batch = 1024
     tau = 0.1
     n_epochs = 5 if quick else epochs
+    rng_epochs = np.random.default_rng(SEED)
     for _ in range(n_epochs):
-        perm = np.random.default_rng(SEED).permutation(tr)
+        perm = rng_epochs.permutation(tr)
         for start in range(0, len(perm), batch):
             idx = torch.tensor(perm[start : start + batch], device=device)
             xb, sb = X[idx], src[idx]
@@ -159,7 +160,8 @@ def s3_contrastive(
             diff_src = src[idx][:, None] != src[idx][None, :]
             pos = same_comp & diff_src
             eye = torch.eye(len(idx), dtype=torch.bool, device=device)
-            sim = sim.masked_fill(eye, -1e9)
+            same_src_same_comp = same_comp & ~diff_src & ~eye  # replicate wells in the same source: neither positive nor negative
+            sim = sim.masked_fill(eye | same_src_same_comp, -1e9)
             logp = sim - torch.logsumexp(sim, dim=1, keepdim=True)
             has_pos = pos.any(1)
             if has_pos.sum() == 0:
@@ -200,7 +202,9 @@ def evaluate(cons, test_ids, sources_a, sources_b, label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--polished", action="store_true")
     args = ap.parse_args()
+    tag = "_polished" if args.polished else ""
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
 
@@ -233,6 +237,9 @@ def main():
     wells = wells.dropna(subset=feats).reset_index(drop=True)
     n_clipped = int((wells[feats].abs() > 50).to_numpy().sum())
     wells[feats] = wells[feats].clip(-50, 50)
+    if args.polished:
+        wells = cc.polish_wells(wells, feats)
+        print("position effects removed by per-plate median polish")
     print(
         f"dropped {n_before - len(wells)} wells with missing or infinite features; clipped {n_clipped} values to |z| <= 50"
     )
@@ -253,6 +260,8 @@ def main():
     transformed = {"U0_none": (wells, feats)}
     transformed["U1_source_standardise"] = (u1_standardise(wells, feats), feats)
     transformed["U2_sphering_dmso"] = (u2_sphere(wells, feats), feats)
+    transformed["U2b_sphering_dmso_eps0.1"] = (u2_sphere(wells, feats, eps=1e-1), feats)
+    transformed["U2c_sphering_dmso_eps1"] = (u2_sphere(wells, feats, eps=1.0), feats)
     h = u3_harmony(wells, feats)
     transformed["U3_harmony"] = (h, [c for c in h.columns if c.startswith("H_")])
 
@@ -322,7 +331,7 @@ def main():
         print(f"fold {fold} done")
 
     res = pd.concat([r for r in results if len(r)], ignore_index=True)
-    res.to_csv(TABLES / "stage_c_harmonisation_all_pairs.csv", index=False)
+    res.to_csv(TABLES / f"stage_c_harmonisation_all_pairs{tag}.csv", index=False)
 
     # within-source ceilings on the test compounds (U0 features) for noise correction
     ceil = {}
@@ -361,7 +370,7 @@ def main():
             )
     ceil_match = pd.DataFrame(ceil_match)
     ceil_match.to_csv(
-        TABLES / "stage_c_harmonisation_within_source_matching_ceiling.csv", index=False
+        TABLES / f"stage_c_harmonisation_within_source_matching_ceiling{tag}.csv", index=False
     )
     print(
         "within-source matching ceiling (split-half, all compounds): fraction p<0.05 median over sources "
@@ -384,7 +393,7 @@ def main():
         .fillna(pd.Series(per_comp.group.to_numpy(), index=per_comp.group))
         .to_numpy()
     )
-    per_comp.to_csv(TABLES / "stage_c_harmonisation_per_compound.csv", index=False)
+    per_comp.to_csv(TABLES / f"stage_c_harmonisation_per_compound{tag}.csv", index=False)
     for (m, pt), g in per_comp.groupby(["method", "pair_type"]):
         for stat, col, fn in (
             ("cosine_median", "cosine", np.nanmedian),
@@ -411,7 +420,7 @@ def main():
                 }
             )
     summ = pd.DataFrame(summ)
-    summ.to_csv(TABLES / "stage_c_harmonisation_summary.csv", index=False)
+    summ.to_csv(TABLES / f"stage_c_harmonisation_summary{tag}.csv", index=False)
     pd.set_option("display.width", 220)
     print(
         summ[summ.statistic.isin(["cosine_median", "fraction_p<0.05", "top10"])]
@@ -426,8 +435,14 @@ def main():
         lab = per_comp[per_comp.pair_type == pt].pivot(
             index="group", columns="method", values="frac_p"
         )
-        best_u = lab[[c for c in lab.columns if c.startswith("U")]].mean().idxmax()
-        best_s = lab[[c for c in lab.columns if c.startswith("S")]].mean().idxmax()
+        # C9.13: comparisons pre-named in the pre-registration, not selected on the data
+        prenamed = {
+            "lab": ("S3_contrastive", "U3_harmony"),
+            "lab_x_line": ("S1_procrustes", "U3_harmony"),
+            "line": ("S1_procrustes", "U3_harmony"),
+            "lab_pilot": ("S3_contrastive", "U3_harmony"),
+        }
+        best_s, best_u = prenamed[pt]
         d = (lab[best_s] - lab[best_u]).dropna()
         est, lo, hi = cc.bootstrap_ci(
             d.to_numpy(),
@@ -452,7 +467,38 @@ def main():
                 "chance_top10_per_fold": 10 / (n_test / n_folds),
             }
         )
-    pd.DataFrame(rows_h12).to_csv(TABLES / "stage_c_harmonisation_H12.csv", index=False)
+    pd.DataFrame(rows_h12).to_csv(TABLES / f"stage_c_harmonisation_H12{tag}.csv", index=False)
+    # C9.13: within-source matching ceiling on the same test folds (split-half inside each source, test compounds only)
+    ceil_fold = []
+    rng3 = np.random.default_rng(SEED)
+    for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
+        test_ids = ids_all[test]
+        for src, g in wells.groupby("Metadata_Source"):
+            t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
+            plates = np.unique(t.Metadata_Plate)
+            if len(plates) < 2:
+                continue
+            half = set(rng3.permutation(plates)[: len(plates) // 2])
+            m = t.Metadata_Plate.isin(half).to_numpy()
+            r = cc.cross_context(*cc.consensus(t[m][feats].to_numpy(), t[m].Metadata_ik14.to_numpy()), *cc.consensus(t[~m][feats].to_numpy(), t[~m].Metadata_ik14.to_numpy()))
+            ceil_fold.append({"fold": fold, "source": src, "fraction_p<0.05": float((r.p_empirical < 0.05).mean()), "top10": float((r.rank_a_to_b <= 10).mean()), "n": len(r)})
+    ceil_fold = pd.DataFrame(ceil_fold)
+    ceil_fold.to_csv(TABLES / f"stage_c_harmonisation_ceiling_test_folds{tag}.csv", index=False)
+    print(f"within-source matching ceiling on test folds: fraction p<0.05 median {ceil_fold['fraction_p<0.05'].median():.3f}, top-10 {ceil_fold.top10.median():.3f} (candidates about {ceil_fold.n.median():.0f})")
+    # bootstrap over sources for the lab-pair statistics of the pre-named methods
+    lab_pairs = res[res.pair_type == "lab"]
+    rows_src = []
+    rng4 = np.random.default_rng(SEED)
+    for method in ("U0_none", "U3_harmony", "S1_procrustes", "S3_contrastive"):
+        rm = lab_pairs[lab_pairs.method == method]
+        vals = []
+        for _ in range(300 if args.quick else 1000):
+            pick = rng4.choice(jump_sources, size=len(jump_sources), replace=True)
+            sub = rm[rm.source_a.isin(pick) & rm.source_b.isin(pick)]
+            vals.append(float((sub.p_empirical < 0.05).mean()))
+        rows_src.append({"method": method, "fraction_p<0.05_point": float((rm.p_empirical < 0.05).mean()), "ci_low_over_sources": float(np.percentile(vals, 2.5)), "ci_high_over_sources": float(np.percentile(vals, 97.5))})
+    pd.DataFrame(rows_src).to_csv(TABLES / f"stage_c_harmonisation_source_bootstrap{tag}.csv", index=False)
+    print(pd.DataFrame(rows_src).round(3).to_string(index=False))
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, stat in zip(axes, ("cosine_median", "fraction_p<0.05"), strict=True):
@@ -462,7 +508,7 @@ def main():
         ax.set_title("Held-out compounds, after harmonisation")
         ax.tick_params(axis="x", rotation=45, labelsize=7)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig14_harmonisation.png")
+    fig.savefig(FIGS / f"fig14_harmonisation{tag}.png")
     plt.close(fig)
     print("done")
 

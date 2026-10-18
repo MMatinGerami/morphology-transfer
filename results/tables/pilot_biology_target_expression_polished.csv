@@ -1,0 +1,9 @@
+comparison,value,n_true,n_false,estimate_true,ci_true,estimate_false,ci_false,mannwhitney_p
+compounds 24 h: target expressed in both lines vs not,cosine,162,67.0,0.22106008432548624,0.182 to 0.287,0.2078196763890169,0.163 to 0.269,0.9101005440617613
+compounds 24 h: target expressed in both lines vs not,significant,162,67.0,0.41975308641975306,0.336 to 0.506,0.3283582089552239,0.224 to 0.439,0.19908765718630383
+compounds 24 h: target expressed in both lines vs not,cosine_noise_corrected,162,67.0,0.5605363746244973,0.476 to 0.659,0.7253754258949048,0.531 to 0.784,0.07267401511680514
+"compounds 24 h: spearman(log1p min-line target nTPM, cross-line cosine)",cosine,229,,0.1072095627850953,,,,0.10562723057893018
+compounds 48 h: target expressed in both lines vs not,cosine,162,67.0,0.2093312943628324,0.172 to 0.248,0.2079656677031891,0.127 to 0.253,0.34974478300125444
+compounds 48 h: target expressed in both lines vs not,significant,162,67.0,0.36419753086419754,0.288 to 0.447,0.31343283582089554,0.200 to 0.424,0.465313927738055
+compounds 48 h: target expressed in both lines vs not,cosine_noise_corrected,162,67.0,0.4437496018580033,0.378 to 0.525,0.4393764124337314,0.349 to 0.539,0.8850031680637073
+"compounds 48 h: spearman(log1p min-line target nTPM, cross-line cosine)",cosine,229,,0.17294925329418498,,,,0.00872441961958018

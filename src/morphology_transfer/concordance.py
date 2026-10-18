@@ -329,7 +329,7 @@ def ridge_map_cv(
     target: np.ndarray,
     blocks: np.ndarray,
     n_folds: int = 5,
-    alphas: tuple[float, ...] = (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0),
+    alphas: tuple[float, ...] = (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0),
     seed: int = 20261018,
 ) -> pd.DataFrame:
     """Predict target-context consensus from source-context consensus with a ridge map.
@@ -366,3 +366,65 @@ def ridge_map_cv(
         {"cosine_to_truth": diag, "rank": rank, "alpha": alpha_used, "n_candidates": n},
         index=pd.Index(ids, name="group"),
     ), pred
+
+
+def median_polish(grid: np.ndarray, n_iter: int = 10) -> np.ndarray:
+    """Tukey median polish of a 2-d grid (rows x columns) with NaNs allowed; returns the residuals."""
+    g = np.array(grid, dtype=float)
+    overall = np.nanmedian(g)
+    g = g - overall
+    for _ in range(n_iter):
+        r = np.nanmedian(g, axis=1, keepdims=True)
+        r = np.where(np.isfinite(r), r, 0.0)
+        g = g - r
+        c = np.nanmedian(g, axis=0, keepdims=True)
+        c = np.where(np.isfinite(c), c, 0.0)
+        g = g - c
+    return g
+
+
+def local_median(grid: np.ndarray, size: int = 5) -> np.ndarray:
+    """Median over a size x size neighbourhood (NaN-aware), the well itself excluded."""
+    nr, nc = grid.shape
+    out = np.full_like(grid, np.nan)
+    h = size // 2
+    for i in range(nr):
+        for j in range(nc):
+            block = grid[max(0, i - h) : i + h + 1, max(0, j - h) : j + h + 1].copy()
+            block[min(i, h), min(j, h)] = np.nan
+            out[i, j] = np.nanmedian(block) if np.isfinite(block).any() else 0.0
+    return out
+
+
+def polish_wells(
+    df: pd.DataFrame,
+    feats: list[str],
+    plate_col: str = "Metadata_Plate",
+    well_col: str = "Metadata_Well",
+    local_size: int = 0,
+) -> pd.DataFrame:
+    """Remove per-plate position effects from every feature: Tukey median polish (row and column
+    effects), then optionally a local neighbourhood median (size x size, well excluded) for spatial
+    artefacts that are not additive in rows and columns.
+
+    Wells are placed on their plate grid (row letter, column number); each feature is corrected
+    separately; residuals are written back.
+    """
+    out = df.copy()
+    rows = out[well_col].str.extract(r"^([A-Za-z]+)")[0]
+    cols = out[well_col].str.extract(r"(\d+)$")[0].astype(int)
+    row_idx = rows.map(lambda s: sum((ord(ch.upper()) - 64) * 26**k for k, ch in enumerate(reversed(s))) - 1)
+    X = np.array(out[feats].to_numpy(float), copy=True)
+    for idx in out.groupby(plate_col).indices.values():
+        r = row_idx.to_numpy()[idx]
+        c = cols.to_numpy()[idx] - 1
+        nr, nc = int(r.max()) + 1, int(c.max()) + 1
+        for j in range(len(feats)):
+            grid = np.full((nr, nc), np.nan)
+            grid[r, c] = X[idx, j]
+            res = median_polish(grid)
+            if local_size:
+                res = res - local_median(res, local_size)
+            X[idx, j] = res[r, c]
+    out[feats] = X
+    return out

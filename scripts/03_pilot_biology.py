@@ -135,7 +135,13 @@ def group_compare(
 
 
 def main() -> None:
-    per = pd.read_csv(TABLES / "pilot_per_perturbation.csv")
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="", help="suffix of the pilot_per_perturbation table to analyse (e.g. _polished)")
+    args = ap.parse_args()
+    tag = args.tag
+    per = pd.read_csv(TABLES / f"pilot_per_perturbation{tag}.csv")
     hpa = load_hpa()
     print(f"HPA genes: {len(hpa)}; lines: {list(hpa.columns)}")
 
@@ -165,7 +171,7 @@ def main() -> None:
     )
     comp["significant"] = (comp.p_empirical < 0.05).astype(float)
     comp["rel_count_mean"] = comp[["rel_count_A549", "rel_count_U2OS"]].mean(axis=1)
-    comp.to_csv(TABLES / "pilot_biology_compounds.csv", index=False)
+    comp.to_csv(TABLES / f"pilot_biology_compounds{tag}.csv", index=False)
 
     rows = []
     for t in (24, 48):
@@ -190,7 +196,7 @@ def main() -> None:
                 "mannwhitney_p": rho.pvalue,
             }
         )
-    pd.DataFrame(rows).to_csv(TABLES / "pilot_biology_target_expression.csv", index=False)
+    pd.DataFrame(rows).to_csv(TABLES / f"pilot_biology_target_expression{tag}.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
     # mechanism classes at 48 h (the JUMP production time point) and 24 h
@@ -220,7 +226,7 @@ def main() -> None:
                 }
             )
     cls = pd.DataFrame(cls_rows).sort_values(["time_h", "median_cosine"], ascending=[True, False])
-    cls.to_csv(TABLES / "pilot_biology_mechanism_classes.csv", index=False)
+    cls.to_csv(TABLES / f"pilot_biology_mechanism_classes{tag}.csv", index=False)
     print(cls[cls.time_h == 48].to_string(index=False))
 
     # ---------- CRISPR: knocked-out gene expressed in both lines? ----------
@@ -233,7 +239,7 @@ def main() -> None:
     cri["min_line_nTPM"] = cri[["gene_nTPM_A549", "gene_nTPM_U2OS"]].min(axis=1)
     cri["significant_specific"] = (cri.p_empirical_specific < 0.05).astype(float)
     cri["block"] = cri.group
-    cri.to_csv(TABLES / "pilot_biology_crispr.csv", index=False)
+    cri.to_csv(TABLES / f"pilot_biology_crispr{tag}.csv", index=False)
     rows = []
     for t in (96, 144):
         d = cri[(cri.time_h == t) & cri.gene_nTPM_A549.notna()]
@@ -258,7 +264,7 @@ def main() -> None:
                 "mannwhitney_p": rho.pvalue,
             }
         )
-    pd.DataFrame(rows).to_csv(TABLES / "pilot_biology_crispr_expression.csv", index=False)
+    pd.DataFrame(rows).to_csv(TABLES / f"pilot_biology_crispr_expression{tag}.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
     # ---------- figures ----------
@@ -291,7 +297,7 @@ def main() -> None:
     ax.set_title("Which mechanisms transfer between cell lines?")
     ax.legend(fontsize=7, loc="lower right")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig6_mechanism_classes.png")
+    fig.savefig(FIGS / f"fig6_mechanism_classes{tag}.png")
     plt.close(fig)
 
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
@@ -309,7 +315,7 @@ def main() -> None:
         ax.set_ylabel("cross-line cosine")
         ax.set_title(f"compounds, {t} h (blue: target expressed in both)")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig7_target_expression.png")
+    fig.savefig(FIGS / f"fig7_target_expression{tag}.png")
     plt.close(fig)
     print("done")
 

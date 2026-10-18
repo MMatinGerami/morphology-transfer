@@ -32,11 +32,14 @@ FIGS = ROOT / "results" / "figures"
 SEED = 20261018
 LINES = ("A549", "U2OS")
 TIMES = {"compound": (24, 48), "crispr": (96, 144), "orf": (48, 96)}
+TAG = ""
+POLISH = False
+VARIANT = ""
 COUNT_WINDOW = (0.7, 1.3)
 
 
 def load(ptype: str) -> tuple[pd.DataFrame, list[str]]:
-    df = pd.read_parquet(PROC / f"pilot_wells_{ptype}.parquet")
+    df = pd.read_parquet(PROC / f"pilot_wells_{ptype}{VARIANT}.parquet")
     feats = [c for c in df.columns if not c.startswith("Metadata_")]
     # perturbation identity: compounds by InChIKey (merges re-plated samples), genes by symbol
     if ptype == "compound":
@@ -46,7 +49,10 @@ def load(ptype: str) -> tuple[pd.DataFrame, list[str]]:
     else:
         df["pert_id"] = df.Metadata_gene.where(df.Metadata_pert_type == "trt")
     df["is_negcon"] = df.Metadata_control_type.eq("negcon")
-    return df.reset_index(drop=True), feats
+    df = df.reset_index(drop=True)
+    if POLISH:
+        df = cc.polish_wells(df, feats)
+    return df, feats
 
 
 def relative_cell_count(df: pd.DataFrame) -> pd.Series:
@@ -97,7 +103,13 @@ def analyse_context(df: pd.DataFrame, feats: list[str], line: str, time: int, n_
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--polished", action="store_true", help="remove per-plate row/column position effects (prereg C9.1)")
+    ap.add_argument("--tag", default="", help="suffix for output files")
+    ap.add_argument("--variant", default="", help="pilot table suffix, e.g. _full for the unselected feature variant")
     args = ap.parse_args()
+    global TAG, POLISH, VARIANT
+    VARIANT = args.variant
+    TAG, POLISH = args.tag or (("_polished" if args.polished else "") + VARIANT), args.polished
     n_perm = 50 if args.quick else 200
     n_boot = 300 if args.quick else 2000
     TABLES.mkdir(parents=True, exist_ok=True)
@@ -310,6 +322,22 @@ def main() -> None:
             rho_norm = spearmanr(res.norm_A549[ok], res.norm_U2OS[ok]).statistic
             n_act_a = int(res.active_A549.fillna(False).sum())
             frac_shared = float(both_active.sum() / n_act_a) if n_act_a else np.nan
+            # phi coefficient between activity calls in the two lines (base-rate corrected association)
+            a_ = res.active_A549.fillna(False).astype(int)
+            u_ = res.active_U2OS.fillna(False).astype(int)
+            phi = float(np.corrcoef(a_, u_)[0, 1]) if a_.std() > 0 and u_.std() > 0 else np.nan
+            base_rate_u2os = float(u_.mean())
+            from scipy.stats import rankdata
+
+            cnt = ((res.rel_count_A549.fillna(1) + res.rel_count_U2OS.fillna(1)) / 2)[ok]
+            ra, ru, rcn = rankdata(res.mAP_A549[ok]), rankdata(res.mAP_U2OS[ok]), rankdata(cnt)
+
+            def _resid(y, x):
+                X = np.c_[np.ones(len(x)), x]
+                return y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+
+            partial = float(np.corrcoef(_resid(ra, rcn), _resid(ru, rcn))[0, 1])
+            clipped = float(((res.cosine_noise_corrected >= 1.5) | (res.cosine_noise_corrected <= -1)).mean())
             rho_count = spearmanr(
                 res.rel_count_A549[ok].fillna(1), res.rel_count_U2OS[ok].fillna(1)
             ).statistic
@@ -317,6 +345,10 @@ def main() -> None:
                 ("activity_spearman_mAP", rho),
                 ("activity_spearman_norm", rho_norm),
                 ("fraction_active_in_A549_also_active_in_U2OS", frac_shared),
+                ("base_rate_active_U2OS", base_rate_u2os),
+                ("phi_activity_calls_across_lines", phi),
+                ("activity_spearman_mAP_partial_on_count", partial),
+                ("fraction_noise_corrected_clipped", clipped),
                 ("cell_count_spearman_across_lines", rho_count),
             ):
                 summary.append(
@@ -370,6 +402,31 @@ def main() -> None:
                     }
                 )
 
+        # C9.4: residualise every feature on the cell-count proxy within plate, recompute Q2 and Q4
+        for t in times:
+            dres = df.copy()
+            X = np.array(dres[feats].to_numpy(float), copy=True)
+            cnt = dres.Metadata_cell_count_proxy.to_numpy(float)
+            for _, idx in dres.groupby("Metadata_Plate").indices.items():
+                c = cnt[idx]
+                okc = np.isfinite(c)
+                if okc.sum() < 10:
+                    continue
+                Xd = np.c_[np.ones(okc.sum()), c[okc]]
+                beta = np.linalg.lstsq(Xd, X[idx][okc], rcond=None)[0]
+                X[idx[okc]] = X[idx][okc] - Xd @ beta + beta[0]
+            dres[feats] = X
+            a = dres[(dres.Metadata_Cell_type == "A549") & (dres.Metadata_Time == t) & dres.pert_id.notna()]
+            u = dres[(dres.Metadata_Cell_type == "U2OS") & (dres.Metadata_Time == t) & dres.pert_id.notna()]
+            rr = cc.cross_context(*cc.consensus(a[feats].to_numpy(), a.pert_id.to_numpy()), *cc.consensus(u[feats].to_numpy(), u.pert_id.to_numpy()))
+            rsr = cc.retrieval_summary(rr.rank_a_to_b.to_numpy(), int(rr.n_candidates.iloc[0]))
+            for name, val in (
+                ("count_residualised_cross_line_cosine_median", float(rr.cosine.median())),
+                ("count_residualised_fraction_p<0.05", float((rr.p_empirical < 0.05).mean())),
+                ("count_residualised_retrieval_A549_to_U2OS_top10", rsr["top10"]),
+            ):
+                summary.append({"perturbation_type": ptype, "context": f"A549_vs_U2OS_{t}h", "statistic": name, "value": val, "n": len(rr)})
+
         # Q7 time effect within each line
         t1, t2 = times
         for line in LINES:
@@ -410,9 +467,9 @@ def main() -> None:
             per_rows.append(rt.reset_index())
 
     per = pd.concat(per_rows, ignore_index=True)
-    per.to_csv(TABLES / "pilot_per_perturbation.csv", index=False)
+    per.to_csv(TABLES / f"pilot_per_perturbation{TAG}.csv", index=False)
     summ = pd.DataFrame(summary)
-    summ.to_csv(TABLES / "pilot_summary.csv", index=False)
+    summ.to_csv(TABLES / f"pilot_summary{TAG}.csv", index=False)
 
     # ---------------- pre-registered decision rules ----------------
     def get(ptype, context, stat):
@@ -479,9 +536,14 @@ def main() -> None:
     rng = np.random.default_rng(SEED)
     a = comp.cosine_noise_corrected.dropna().to_numpy()
     b = cri.cosine_noise_corrected.dropna().to_numpy()
-    diffs = [
-        np.median(rng.choice(a, len(a))) - np.median(rng.choice(b, len(b))) for _ in range(n_boot)
-    ]
+    comp_blocks = comp.dropna(subset=["cosine_noise_corrected"]).scaffold.to_numpy()
+    uniq_b = np.unique(comp_blocks)
+    members = {bk: np.where(comp_blocks == bk)[0] for bk in uniq_b}
+    diffs = []
+    for _ in range(n_boot):
+        pick = rng.choice(uniq_b, size=len(uniq_b), replace=True)
+        ia_ = np.concatenate([members[bk] for bk in pick])
+        diffs.append(np.median(a[ia_]) - np.median(rng.choice(b, len(b))))
     lo, hi = np.percentile(diffs, [2.5, 97.5])
     hyp.append(
         (
@@ -495,7 +557,7 @@ def main() -> None:
     hyp_df = pd.DataFrame(
         hyp, columns=["perturbation_type", "time_h", "rule", "value", "supported"]
     )
-    hyp_df.to_csv(TABLES / "pilot_hypotheses.csv", index=False)
+    hyp_df.to_csv(TABLES / f"pilot_hypotheses{TAG}.csv", index=False)
     print(hyp_df.to_string())
 
     # ---------------- figures ----------------
@@ -532,7 +594,7 @@ def main() -> None:
     axes[0, 0].set_ylabel("perturbations")
     axes[1, 0].set_ylabel("perturbations")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig1_cross_line_concordance.png")
+    fig.savefig(FIGS / f"fig1_cross_line_concordance{TAG}.png")
     plt.close(fig)
 
     # Fig 2: retrieval: fraction with rank <= k
@@ -555,7 +617,7 @@ def main() -> None:
     ax.set_title("Retrieval of the same perturbation across lines (query A549)")
     ax.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig2_cross_line_retrieval.png")
+    fig.savefig(FIGS / f"fig2_cross_line_retrieval{TAG}.png")
     plt.close(fig)
 
     # Fig 3: activity transfer scatter
@@ -574,7 +636,7 @@ def main() -> None:
         ax.set_ylabel("activity mAP in U2OS")
         ax.set_title(f"{ptype}, {t} h")
     fig.colorbar(sc, ax=axes, label="cross-line cosine", shrink=0.8)
-    fig.savefig(FIGS / "fig3_activity_transfer.png", bbox_inches="tight")
+    fig.savefig(FIGS / f"fig3_activity_transfer{TAG}.png", bbox_inches="tight")
     plt.close(fig)
 
     # Fig 4: cell-count control
@@ -592,7 +654,7 @@ def main() -> None:
         ax.set_ylabel("cross-line cosine")
         ax.set_title(f"{ptype}, {t} h")
     fig.tight_layout()
-    fig.savefig(FIGS / "fig4_cell_count_control.png")
+    fig.savefig(FIGS / f"fig4_cell_count_control{TAG}.png")
     plt.close(fig)
 
     # Fig 5: line effect vs time effect
@@ -613,10 +675,10 @@ def main() -> None:
     ax.set_title("Same perturbation: across lines (line effect) vs across time (time effect)")
     ax.axvline(0, color="grey", lw=0.8)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig5_line_vs_time_effect.png")
+    fig.savefig(FIGS / f"fig5_line_vs_time_effect{TAG}.png")
     plt.close(fig)
 
-    with open(TABLES / "pilot_run_info.json", "w") as f:
+    with open(TABLES / f"pilot_run_info{TAG}.json", "w") as f:
         json.dump(
             {"seed": SEED, "n_perm": n_perm, "n_boot": n_boot, "count_window": COUNT_WINDOW}, f
         )

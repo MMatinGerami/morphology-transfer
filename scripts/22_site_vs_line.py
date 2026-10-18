@@ -51,7 +51,9 @@ def ceiling(df, feats, key="Metadata_ik14"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--polished", action="store_true")
     args = ap.parse_args()
+    tag = "_polished" if args.polished else ""
     n_boot = 300 if args.quick else 2000
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
@@ -66,6 +68,12 @@ def main():
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
     feats = [f for f in feats if f in pilot.columns and pilot[f].notna().all()]
     print(f"{len(feats)} named features shared by the Target-2 panel and the pilot")
+    panel = panel.dropna(subset=feats).reset_index(drop=True)
+    pilot = pilot.reset_index(drop=True)
+    if args.polished:
+        panel = cc.polish_wells(panel, feats)
+        pilot = cc.polish_wells(pilot, feats)
+        print("position effects removed by per-plate median polish")
     key = pd.read_csv(PROC / "stage_b" / "compounds.csv").set_index("ik14")
     scaf = key.scaffold
 
@@ -168,15 +176,13 @@ def main():
         }
     )
     tab.index.name = "ik14"
-    tab.to_csv(TABLES / "stage_c_site_line_per_compound.csv")
+    tab.to_csv(TABLES / f"stage_c_site_line_per_compound{tag}.csv")
     blocks = tab.scaffold.fillna(pd.Series(tab.index, index=tab.index)).to_numpy()
 
     summary = []
 
-    def add(name, v, stat=np.nanmedian):
-        est, lo, hi = cc.bootstrap_ci(
-            np.asarray(v, float), blocks, stat=stat, n_boot=n_boot, seed=SEED
-        )
+    def add(name, v, stat=np.nanmedian, extra=None):
+        est, lo, hi = cc.bootstrap_ci(np.asarray(v, float), blocks, stat=stat, n_boot=n_boot, seed=SEED)
         summary.append(
             {
                 "statistic": name,
@@ -184,6 +190,7 @@ def main():
                 "ci_low": lo,
                 "ci_high": hi,
                 "n": int(np.isfinite(np.asarray(v, float)).sum()),
+                **(extra or {}),
             }
         )
 
@@ -202,6 +209,27 @@ def main():
     ]:
         add(f"{col}_median", tab[col])
     add("H5prime_paired_diff_line_minus_site", tab.S_line - tab.S_site)
+    # C9.5: sensitivity without source_9 and a bootstrap over sources
+    site_no9 = site[~site.comparison.str.contains("source_9")].groupby("group").cosine.median().reindex(common)
+    add("S_site_median_without_source_9", site_no9)
+    add("H5prime_paired_diff_line_minus_site_without_source_9", tab.S_line - site_no9)
+    deep = [s for s in sources if panel[panel.Metadata_Source == s].Metadata_Plate.nunique() >= 20]
+    site_deep = site[site.comparison.str.replace("site:", "").str.split("|").map(lambda p: p[0] in deep and p[1] in deep)]
+    if len(site_deep):
+        sd = site_deep.groupby("group").cosine.median().reindex(common)
+        add("S_site_median_sources_with_20plus_plates", sd, extra={"sources": ",".join(deep)})
+        add("H5prime_paired_diff_line_minus_site_deep_sources", tab.S_line - sd)
+    rng_s = np.random.default_rng(SEED)
+    src_list = sorted(sources)
+    boots = []
+    for _ in range(n_boot):
+        pick = rng_s.choice(src_list, size=len(src_list), replace=True)
+        pairs = [f"site:{a}|{b}" if a < b else f"site:{b}|{a}" for a in pick for b in pick if a != b]
+        sub = site[site.comparison.isin(set(pairs))]
+        if len(sub) == 0:
+            continue
+        boots.append(float(sub.groupby("group").cosine.median().reindex(common).median()))
+    summary.append({"statistic": "S_site_median_bootstrap_over_sources_ci", "value": float(np.median(boots)), "ci_low": float(np.percentile(boots, 2.5)), "ci_high": float(np.percentile(boots, 97.5)), "n": len(src_list)})
     add("H10_paired_diff_site_x_line_minus_site", tab.S_site_x_line - tab.S_site)
     add("H10_paired_diff_site_x_line_minus_line", tab.S_site_x_line - tab.S_line)
     add("H10_nc_product_site_times_line_median", tab.nc_site * tab.nc_line)
@@ -241,7 +269,7 @@ def main():
             }
         )
     per_src = pd.DataFrame(per_src)
-    per_src.to_csv(TABLES / "stage_c_site_line_per_source.csv", index=False)
+    per_src.to_csv(TABLES / f"stage_c_site_line_per_source{tag}.csv", index=False)
     print(per_src.round(3).to_string(index=False))
 
     # ---------- C2: direct named-feature comparison JUMP-Target-2 vs LINCS ----------
@@ -282,7 +310,8 @@ def main():
     c2["pilotA549_vs_LINCS_A549_cosine"] = pa.cosine.reindex(c2.index)
     c2["pilotA549_vs_LINCS_A549_p"] = pa.p_empirical.reindex(c2.index)
     c2["pert_iname"] = tab.pert_iname.reindex(c2.index)
-    c2.to_csv(TABLES / "stage_c_C2_jump_vs_lincs_direct.csv")
+    c2 = c2[c2.pilot_line_cosine_same_features.notna()]  # C9.18: the same compounds in all three comparisons
+    c2.to_csv(TABLES / f"stage_c_C2_jump_vs_lincs_direct{tag}.csv")
     for name, col in (
         ("C2_direct_cosine_median", "cosine"),
         ("C2_direct_fraction_p<0.05", "p_empirical"),
@@ -311,7 +340,7 @@ def main():
     )
 
     summ = pd.DataFrame(summary)
-    summ.to_csv(TABLES / "stage_c_site_line_summary.csv", index=False)
+    summ.to_csv(TABLES / f"stage_c_site_line_summary{tag}.csv", index=False)
     pd.set_option("display.width", 200)
     print(summ.round(3).to_string(index=False))
     pd.concat(per, ignore_index=True).to_csv(
@@ -345,7 +374,7 @@ def main():
     ax.set_title("Noise-corrected")
     ax.tick_params(axis="x", labelsize=7)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig12_site_line_apples_to_apples.png")
+    fig.savefig(FIGS / f"fig12_site_line_apples_to_apples{tag}.png")
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(5, 4))
@@ -356,7 +385,7 @@ def main():
     ax.axhline(0, color="grey", lw=0.6)
     ax.axvline(0, color="grey", lw=0.6)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig13_C2_jump_vs_lincs_direct.png")
+    fig.savefig(FIGS / f"fig13_C2_jump_vs_lincs_direct{tag}.png")
     plt.close(fig)
     print("done")
 

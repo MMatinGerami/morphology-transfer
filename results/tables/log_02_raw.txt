@@ -1,0 +1,39 @@
+compound A549 24h: 4 plates, 260 perturbations, ceiling cos 0.600, active 0.87
+compound A549 48h: 4 plates, 260 perturbations, ceiling cos 0.835, active 0.98
+compound U2OS 24h: 4 plates, 260 perturbations, ceiling cos 0.585, active 0.86
+compound U2OS 48h: 4 plates, 260 perturbations, ceiling cos 0.547, active 0.78
+crispr A549 96h: 4 plates, 130 perturbations, ceiling cos 0.684, active 0.94
+crispr A549 144h: 4 plates, 130 perturbations, ceiling cos 0.694, active 0.95
+crispr U2OS 96h: 4 plates, 130 perturbations, ceiling cos 0.614, active 0.94
+crispr U2OS 144h: 4 plates, 130 perturbations, ceiling cos 0.652, active 0.94
+orf A549 48h: 2 plates, 130 perturbations, ceiling cos 0.434, active 0.54
+orf A549 96h: 2 plates, 130 perturbations, ceiling cos 0.481, active 0.48
+orf U2OS 48h: 2 plates, 130 perturbations, ceiling cos 0.487, active 0.72
+orf U2OS 96h: 2 plates, 130 perturbations, ceiling cos 0.379, active 0.53
+     perturbation_type  time_h                                                                      rule     value  supported
+0             compound    24.0                           H1 majority of both-active perturbations p<0.05  0.603015       True
+1             compound    24.0                      H2 activity spearman > noise-corrected cosine median  0.038482       True
+2             compound    24.0                        H0 count-matched noise-corrected cosine above null  0.677685       True
+3             compound    48.0                           H1 majority of both-active perturbations p<0.05  0.504950       True
+4             compound    48.0                      H2 activity spearman > noise-corrected cosine median  0.171051       True
+5             compound    48.0                        H0 count-matched noise-corrected cosine above null  0.520779       True
+6             compound     NaN  H4 time effect (A549) smaller than line effect: cos_time > max(cos_line)  0.262078       True
+7             compound     NaN  H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line)  0.235621       True
+8               crispr    96.0                           H1 majority of both-active perturbations p<0.05  0.344828      False
+9               crispr    96.0                      H2 activity spearman > noise-corrected cosine median -0.150692      False
+10              crispr    96.0                        H0 count-matched noise-corrected cosine above null  0.391019       True
+11              crispr   144.0                           H1 majority of both-active perturbations p<0.05  0.136752      False
+12              crispr   144.0                      H2 activity spearman > noise-corrected cosine median -0.053586      False
+13              crispr   144.0                        H0 count-matched noise-corrected cosine above null  0.378108       True
+14              crispr     NaN  H4 time effect (A549) smaller than line effect: cos_time > max(cos_line)  0.435472       True
+15              crispr     NaN  H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line) -0.011138      False
+16                 orf    48.0                           H1 majority of both-active perturbations p<0.05  0.409836      False
+17                 orf    48.0                      H2 activity spearman > noise-corrected cosine median -0.240106      False
+18                 orf    48.0                        H0 count-matched noise-corrected cosine above null  0.687426       True
+19                 orf    96.0                           H1 majority of both-active perturbations p<0.05  0.317073      False
+20                 orf    96.0                      H2 activity spearman > noise-corrected cosine median -0.174832      False
+21                 orf    96.0                        H0 count-matched noise-corrected cosine above null  0.494616       True
+22                 orf     NaN  H4 time effect (A549) smaller than line effect: cos_time > max(cos_line)  0.004580       True
+23                 orf     NaN  H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line)  0.048392       True
+24  compound_vs_crispr     NaN   H3 compounds transfer more than CRISPR (median diff, 95% CI excludes 0)  0.055657      False
+done

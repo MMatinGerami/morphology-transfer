@@ -22,8 +22,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "cpg0000"
 OUT = ROOT / "data" / "processed"
 TABLES = ROOT / "results" / "tables"
-FEAT_VARIANT = "normalized_feature_select_negcon_batch"
+import os
+
+FEAT_VARIANT = os.environ.get("PILOT_VARIANT", "normalized_feature_select_negcon_batch")
 FALLBACK_VARIANT = "normalized_negcon"
+SUFFIX = os.environ.get("PILOT_SUFFIX", "")
 
 
 def plate_filter(meta: pd.DataFrame) -> pd.DataFrame:
@@ -102,10 +105,10 @@ def main() -> None:
         print(f"{ptype}: {len(plates)} plates, {len(feats)} shared features")
 
     pd.DataFrame(counts, columns=["perturbation_type", "n_plates", "n_shared_features"]).to_csv(
-        TABLES / "pilot_feature_counts.csv", index=False
+        TABLES / f"pilot_feature_counts{SUFFIX}.csv", index=False
     )
     for ptype, frame in zip([c[0] for c in counts], out_frames, strict=True):
-        frame.to_parquet(OUT / f"pilot_wells_{ptype}.parquet", index=False)
+        frame.to_parquet(OUT / f"pilot_wells_{ptype}{SUFFIX}.parquet", index=False)
         print(f"wrote pilot_wells_{ptype}.parquet: {frame.shape}")
 
 

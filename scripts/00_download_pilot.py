@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "cpg0000"
 REPO = "https://github.com/jump-cellpainting/2024_Chandrasekaran_NatureMethods_CPJUMP1/raw/main"
 TARGET = "https://raw.githubusercontent.com/jump-cellpainting/JUMP-Target/master"
-VARIANTS = ("normalized_feature_select_negcon_batch", "augmented")
+VARIANTS = ("normalized_feature_select_negcon_batch", "normalized_negcon", "augmented")
 META_FILES = {
     "experiment-metadata.tsv": f"{REPO}/benchmark/output/experiment-metadata.tsv",
     "JUMP-Target-1_compound_metadata.tsv": f"{TARGET}/JUMP-Target-1_compound_metadata.tsv",

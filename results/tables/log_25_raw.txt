@@ -1,0 +1,30 @@
+FMP_HepG2: 2459 compounds, replicate ceiling median 0.757, reproducible (>= 0.2) 0.96
+FMP_U2OS: 2446 compounds, replicate ceiling median 0.844, reproducible (>= 0.2) 0.99
+IMTM_HepG2: 2456 compounds, replicate ceiling median 0.730, reproducible (>= 0.2) 0.96
+MEDINA_HepG2: 2464 compounds, replicate ceiling median 0.766, reproducible (>= 0.2) 0.96
+USC_HepG2: 2464 compounds, replicate ceiling median 0.752, reproducible (>= 0.2) 0.97
+452 named features shared by EU-OS and the JUMP Target-2 panel
+                                        statistic  value    n  ci_low  ci_high  n_compounds
+      DMSO_same_position_cross_line_cosine_median  0.375   28     NaN      NaN          NaN
+    DMSO_same_position_cross_line_fraction_p<0.05  0.071   28     NaN      NaN          NaN
+                             E_line_cosine_median  0.603 2444   0.590    0.616          NaN
+                           E_line_fraction_p<0.05  0.149 2444   0.135    0.163          NaN
+           E_line_cosine_median_both_reproducible  0.616 2333   0.601    0.626          NaN
+         E_line_fraction_p<0.05_both_reproducible  0.147 2333   0.133    0.161          NaN
+  E_line_noise_corrected_median_both_reproducible  0.794 2333   0.776    0.808          NaN
+                                     E_line_top10  0.030 2444     NaN      NaN          NaN
+                              E_line_chance_top10  0.004 2444     NaN      NaN          NaN
+                             E_site_cosine_median  0.445 2464   0.431    0.457          NaN
+                           E_site_fraction_p<0.05  0.264 2464   0.247    0.281          NaN
+           E_site_cosine_median_both_reproducible  0.468 2152   0.457    0.478          NaN
+         E_site_fraction_p<0.05_both_reproducible  0.285 2152   0.267    0.304          NaN
+              H14_paired_diff_line_minus_site_all  0.135 2444   0.117    0.154          NaN
+H14_paired_diff_line_minus_site_both_reproducible  0.115 2119   0.097    0.133          NaN
+                     E_lab_sameline_cosine_median  0.122  127   0.072    0.209        127.0
+                   E_lab_sameline_fraction_p<0.05  0.188  127   0.144    0.239          NaN
+                       E_lab_x_line_cosine_median  0.068  128   0.037    0.121          NaN
+                     E_lab_x_line_fraction_p<0.05  0.114  128   0.083    0.148          NaN
+                E_line_cosine_median_on_shared128  0.606  127   0.545    0.660          NaN
+              E_line_fraction_p<0.05_on_shared128  0.181  127   0.119    0.250          NaN
+done
+done2225

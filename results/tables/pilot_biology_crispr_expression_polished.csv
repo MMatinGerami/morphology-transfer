@@ -1,0 +1,9 @@
+comparison,value,n_true,n_false,estimate_true,ci_true,estimate_false,ci_false,mannwhitney_p
+CRISPR 96 h: gene expressed in both lines vs not,cosine_specific,53,77.0,0.1794994463480138,0.108 to 0.221,0.099141187278361,0.073 to 0.145,0.012700678133181808
+CRISPR 96 h: gene expressed in both lines vs not,significant_specific,53,77.0,0.32075471698113206,0.208 to 0.453,0.15584415584415584,0.078 to 0.234,0.027271899759300316
+CRISPR 96 h: gene expressed in both lines vs not,cosine,53,77.0,0.166445556195154,0.106 to 0.226,0.0967906588354824,0.054 to 0.128,0.0021401668129877533
+"CRISPR 96 h: spearman(log1p min-line gene nTPM, specific cross-line cosine)",cosine_specific,130,,0.16987762666563247,,,,0.05332683870484032
+CRISPR 144 h: gene expressed in both lines vs not,cosine_specific,53,77.0,0.1464136217667657,0.042 to 0.208,0.0998224939489823,0.048 to 0.216,0.9697658506078093
+CRISPR 144 h: gene expressed in both lines vs not,significant_specific,53,77.0,0.18867924528301888,0.094 to 0.302,0.18181818181818182,0.104 to 0.273,0.924176891697485
+CRISPR 144 h: gene expressed in both lines vs not,cosine,53,77.0,0.1265324985184896,0.051 to 0.242,0.0763530464979753,0.037 to 0.106,0.33616905686305565
+"CRISPR 144 h: spearman(log1p min-line gene nTPM, specific cross-line cosine)",cosine_specific,130,,0.02280453491905192,,,,0.7967666082319423

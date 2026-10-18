@@ -345,3 +345,101 @@ not removed by bridge-compound alignment, consistent with it being biology rathe
 Caveats: the contrastive encoders are linear and per source; test compounds are structurally distinct by
 scaffold blocking but come from the same 302-compound Target set, so generalisation to a wider chemistry
 is untested; values clipped at |z| <= 50 (0.3% of entries) before all methods.
+
+## Stage C pre-registration, part 3: independent replication with EU-OPENSCREEN (added 2026-10-18, before computing)
+
+### C8. Design
+EU-OPENSCREEN bioactives (Wolff et al. 2024): 2,464 compounds at 10 uM, 24 h, four replicate batches,
+U2OS and HepG2 at FMP (same laboratory), HepG2 also at IMTM, MEDINA and USC. Processed exactly as the
+Target-2 panel (per-plate robust standardisation on DMSO; named features; feature names mapped Nuc_ ->
+Nuclei_, Cyto_ -> Cytoplasm_). Statistics as in C1 (matched cosine, mismatched null, fraction p < 0.05,
+within-context replicate ceiling by batch split).
+- E_line: FMP U2OS vs FMP HepG2 (same laboratory, other line), all compounds reproducible in both.
+- E_site: HepG2 across the four sites (median over the six site pairs).
+- E_lab_sameline: FMP U2OS vs each JUMP source U2OS on the 128 shared Target compounds, named-feature
+  intersection with the Target-2 panel.
+- E_lab_x_line: FMP HepG2 vs JUMP sources U2OS on the same 128 compounds.
+Decision rule H14: E_line > E_site on compounds present in both analyses (paired difference, scaffold-
+blocked bootstrap CI excludes zero), replicating H5' in an independent laboratory, a different second
+line (HepG2) and an eightfold larger compound set. H15 (reported): E_lab_x_line is below both E_site and
+E_lab_sameline. Note: EU-OS is 24 h, JUMP 48 h, so E_lab comparisons also carry a time difference.
+Because most of the 2,464 compounds are inactive at 10 uM (the authors report 28% low activity in U2OS
+and 61 to 72% in HepG2), E_line and E_site are reported for all compounds and for the "both reproducible"
+subset (replicate ceiling cosine >= 0.2 in both contexts), as in B7.
+
+## C9 (2026-10-18): independent strict review and planned fixes (recorded before recomputing)
+
+An independent reviewer (fresh context, no access to the author's reasoning) audited the repository.
+Findings accepted and the fix pre-specified for each, in order of severity:
+1. Well-position confound. In the pilot each compound occupies the same well on every plate in both
+   lines; in EU-OS every compound occupies the same well at every site and in both lines; JUMP sources
+   randomise layouts. A shared position artefact therefore inflates matched cosines wherever layouts are
+   shared (pilot line effect, pilot ceilings, EU-OS line and site effects) but not the JUMP site effect.
+   Diagnostic (first): cosine between DMSO wells at the same position across pilot lines versus at
+   different positions. Correction: per-plate two-way median polish (row and column effects removed per
+   feature, Tukey) applied after DMSO standardisation, for every context; all Stage A, C1 and C8
+   statistics recomputed on polished profiles and reported next to the unpolished ones. The ordering
+   claim (line versus laboratory) is made only on polished profiles.
+2. Pre-registration timestamping: the repository is a local git repository with same-day commits; this is
+   stated plainly in the README as "written the same day as the analyses" rather than claimed as
+   independent time-stamping.
+3. Activity transfer: conditional fractions that equal base rates are removed; replaced by phi
+   coefficients with CIs; activity Spearman reported on mAP and partialled on the cell-count proxy.
+4. Cytotoxicity: reported as the strongest single predictor of transfer; features residualised on the
+   count proxy within plate and Q2 to Q5 recomputed on residuals.
+5. Source_9: results with and without; sources bootstrapped as well as compounds for laboratory-level
+   claims.
+6. Year/batch framing: the within-Broad year effect is reported as a batch effect and the pilot's time
+   contrast is used as the within-line batch change.
+7. Noise correction: Spearman-Brown correction of split-half reliability (r_full = 2r / (1 + r)) and the
+   fraction of clipped values reported; ceilings also computed leave-one-plate-out.
+8. Dose: "monotonic" withdrawn; trend test reported; the 5% chance level printed in every fraction row.
+9. Target expression: both the dichotomised and the continuous (Spearman 0.15, p = 0.02 at 48 h) results
+   reported together.
+10. CRISPR: guide-level concordance and cross-guide agreement as ceiling; copy number as covariate
+    (deferred to Stage D).
+11. Pre-registration deviations recorded here: (a) the mean-active-profile baseline of B3b was not
+    computed, only the Tanimoto baseline; (b) RSA anchors were the compounds shared by the pair, not by
+    all contexts; (c) the H3 bootstrap was unblocked and compared 48 h compounds with 144 h CRISPR;
+    (d) H2 compares a correlation with a cosine ratio and is withdrawn as a decision rule.
+12. Ridge: alpha grid extended to 1e6 and the chosen alpha reported; mean-profile baseline added.
+13. Harmonisation: the comparison is pre-named as S3 versus U3 (and S1 versus U3 for line pairs);
+    ceilings recomputed on the same test folds; sources bootstrapped.
+14. Contrastive: seed set once; same-source same-compound pairs masked from negatives; loss named
+    (supervised contrastive).
+15. Sphering: regulariser sensitivity (eps, PCA rank) reported.
+16. Harmony on the pilot lines treats the line as a batch; stated.
+17. Mechanism classes: curated MoA field used; classes with n < 10 not interpreted.
+18. C2: all three comparisons restricted to the same 64 compounds.
+19. Stage B columns labelled as dataset comparisons, not line comparisons.
+20. Dye anomalies: Mitotracker-channel features dropped in both lines instead of dropping plates.
+21. Pilot features: the per-batch feature-selected variant replaced by the full normalised variant
+    (normalized_negcon) so that no selection step sees the data.
+22. Library composition stated as a limitation; Stage B transfer stratified by Target-set membership.
+23. Prior art: Chandrasekaran et al. 2024 (cross-cell-type matching in the pilot), Arevalo et al. 2024,
+    Way et al. 2022 and Haghighi et al. 2022 cited as prior measurements; "nobody has measured" withdrawn.
+
+C10 (2026-10-18, Stage A verdicts after position correction; scripts 02 and 03 with --polished).
+Position diagnostic: DMSO wells at the same position in the two lines have median cosine 0.24 (null
+0.00; 30% beyond chance), and 0.60 across plates within A549. Per-plate median polish reduces this to
+0.17 (16%); a local 5x5 median does not reduce it further, so a residual shared-layout signal remains and
+is reported as a bound. All shared-layout statistics are now reported on polished profiles.
+Compounds, 48 h, polished: cross-line cosine 0.21 (raw 0.31); matching beyond chance 34% (raw 45%);
+both-active 41%; count-matched 27%; top-10 retrieval 31%; noise-corrected (Spearman-Brown) 0.43, 1.5%
+clipped. H1 at 48 h is no longer supported (41%, rule 50%); at 24 h it is (51%). H4 (time effect smaller
+than line effect) still supported. Activity: Spearman of mAP across lines 0.73, partialled on the
+count proxy 0.50; phi of activity calls 0.23 to 0.36 (base rate 0.67 to 0.72). The fractions "active in
+A549 also active in U2OS" are withdrawn (they equal base rates).
+Cell count: after regressing every feature on the count proxy within plate, 13% (48 h) and 12% (24 h) of
+compounds match beyond chance (chance 5%); the count-only association with cross-line cosine is
+Spearman 0.33 to 0.40. Conclusion rewritten: most of the transferable compound signal in the pilot is
+carried by antiproliferative and cytotoxic morphology; a smaller count-independent part remains.
+CRISPR, polished: cross-line cosine 0.12 (raw 0.35); specific-part top-10 retrieval 29% (raw 63%); the
+earlier knockout result was largely a shared-layout artefact and is withdrawn. After polishing, knockouts
+of genes expressed in both lines transfer better than knockouts of unexpressed genes at 96 h (specific
+cosine 0.18 vs 0.10, p = 0.013; matching 32% vs 16%, p = 0.027), which is the expected biology; not at
+144 h. Compounds: Spearman of cross-line cosine with min-line target expression 0.17 (p = 0.009, 48 h);
+the dichotomised comparison is not significant. "Target expression does not explain transfer" is
+withdrawn and replaced by "weakly, and only after position correction".
+Mechanism classes (polished, 48 h): tubulin 4/4, mitotic kinases 4/7, RTK inhibitors 7/12, GPCR 17/60,
+ion channels 6/25; classes with n < 10 are not interpreted.

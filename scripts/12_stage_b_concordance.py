@@ -430,6 +430,14 @@ def main() -> None:
             # structure-only baseline: nearest training neighbour by Tanimoto on Morgan fingerprints
             tan = tanimoto_baseline(common, tgt, blocks, key)
             rs_t = cc.retrieval_summary(tan, len(common))
+            # C9.11a: mean-profile baseline (predict the training compounds' mean target profile)
+            mean_pred = np.tile(tgt.mean(axis=0), (len(common), 1))
+            simm = cc.cosine_matrix(mean_pred, tgt)
+            dm = np.diag(simm).copy(); offm = simm.copy(); np.fill_diagonal(offm, np.nan)
+            rank_mean = 1 + np.nansum(offm > dm[:, None], axis=1)
+            rs_m = cc.retrieval_summary(rank_mean, len(common))
+            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "mean_profile_mAP", "value": rs_m["mAP"], "n": len(common)})
+            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "ridge_alpha_median", "value": float(res.alpha.median()), "n": len(common)})
             ceil_vals = tgt_ceiling.ceiling_cosine.reindex(common)
             for k in ("mAP", "top1", "top10", "chance_mAP"):
                 summary.append(

@@ -1,0 +1,34 @@
+/Users/matin/projects/ai-ml/morphology-transfer/scripts/03_pilot_biology.py:276: MatplotlibDeprecationWarning: vert: bool was deprecated in Matplotlib 3.11 and will be removed in 3.13. Use orientation: {'vertical', 'horizontal'} instead.
+  ax.boxplot(
+HPA genes: 20151; lines: ['A549', 'U2OS']
+compounds with target annotation: 458 of 520 rows
+                                                             comparison                  value  n_true  n_false  estimate_true        ci_true  estimate_false       ci_false  mannwhitney_p
+                  compounds 24 h: target expressed in both lines vs not                 cosine     162     67.0       0.221060 0.182 to 0.287        0.207820 0.163 to 0.269       0.910101
+                  compounds 24 h: target expressed in both lines vs not            significant     162     67.0       0.419753 0.336 to 0.506        0.328358 0.224 to 0.439       0.199088
+                  compounds 24 h: target expressed in both lines vs not cosine_noise_corrected     162     67.0       0.560536 0.476 to 0.659        0.725375 0.531 to 0.784       0.072674
+compounds 24 h: spearman(log1p min-line target nTPM, cross-line cosine)                 cosine     229      NaN       0.107210            NaN             NaN            NaN       0.105627
+                  compounds 48 h: target expressed in both lines vs not                 cosine     162     67.0       0.209331 0.172 to 0.248        0.207966 0.127 to 0.253       0.349745
+                  compounds 48 h: target expressed in both lines vs not            significant     162     67.0       0.364198 0.288 to 0.447        0.313433 0.200 to 0.424       0.465314
+                  compounds 48 h: target expressed in both lines vs not cosine_noise_corrected     162     67.0       0.443750 0.378 to 0.525        0.439376 0.349 to 0.539       0.885003
+compounds 48 h: spearman(log1p min-line target nTPM, cross-line cosine)                 cosine     229      NaN       0.172949            NaN             NaN            NaN       0.008724
+ time_h             mechanism_class  n  median_cosine    ci_low  ci_high  fraction_p<0.05  median_noise_corrected  median_rel_count  fraction_active_both
+     48                     tubulin  4       0.579840  0.526856 0.590477         1.000000                0.598344          0.162223              1.000000
+     48 mitotic / cell-cycle kinase  7       0.367319  0.214237 0.561678         0.571429                0.380094          0.317190              0.857143
+     48    receptor tyrosine kinase 12       0.345941  0.196511 0.438188         0.583333                0.456607          0.829690              0.916667
+     48                other kinase 16       0.315925  0.106240 0.392245         0.437500                0.438284          0.886773              0.750000
+     48         topoisomerase / DNA  6       0.281085  0.156814 0.587607         0.500000                0.575154          0.796212              0.833333
+     48                 transporter  5       0.233337 -0.088189 0.281345         0.400000                0.824829          1.135744              0.000000
+     48                 unannotated 31       0.207066  0.107718 0.270378         0.225806                0.290124          0.818852              0.838710
+     48              enzyme / other 81       0.184965  0.129985 0.230252         0.333333                0.418809          0.928637              0.506173
+     48                        GPCR 60       0.171683  0.106158 0.224715         0.283333                0.378207          0.943497              0.566667
+     48                 ion channel 25       0.156946  0.089949 0.229737         0.240000                0.430649          0.945253              0.600000
+                                                                  comparison                value  n_true  n_false  estimate_true        ci_true  estimate_false       ci_false  mannwhitney_p
+                            CRISPR 96 h: gene expressed in both lines vs not      cosine_specific      53     77.0       0.179499 0.108 to 0.221        0.099141 0.073 to 0.145       0.012701
+                            CRISPR 96 h: gene expressed in both lines vs not significant_specific      53     77.0       0.320755 0.208 to 0.453        0.155844 0.078 to 0.234       0.027272
+                            CRISPR 96 h: gene expressed in both lines vs not               cosine      53     77.0       0.166446 0.106 to 0.226        0.096791 0.054 to 0.128       0.002140
+ CRISPR 96 h: spearman(log1p min-line gene nTPM, specific cross-line cosine)      cosine_specific     130      NaN       0.169878            NaN             NaN            NaN       0.053327
+                           CRISPR 144 h: gene expressed in both lines vs not      cosine_specific      53     77.0       0.146414 0.042 to 0.208        0.099822 0.048 to 0.216       0.969766
+                           CRISPR 144 h: gene expressed in both lines vs not significant_specific      53     77.0       0.188679 0.094 to 0.302        0.181818 0.104 to 0.273       0.924177
+                           CRISPR 144 h: gene expressed in both lines vs not               cosine      53     77.0       0.126532 0.051 to 0.242        0.076353 0.037 to 0.106       0.336169
+CRISPR 144 h: spearman(log1p min-line gene nTPM, specific cross-line cosine)      cosine_specific     130      NaN       0.022805            NaN             NaN            NaN       0.796767
+done
