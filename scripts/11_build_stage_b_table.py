@@ -72,8 +72,10 @@ def build_lincs() -> pd.DataFrame:
     feats = [c for c in lincs.columns if not c.startswith("Metadata_")]
     good = [c for c in feats if lincs[c].notna().all() and lincs[c].std() > 0]
     lincs = lincs[[c for c in lincs.columns if c.startswith("Metadata_")] + good]
-    print(f"LINCS: {len(lincs)} wells, {lincs.Metadata_Plate.nunique()} plates, {len(good)} features, "
-          f"{lincs.Metadata_ik14.nunique()} compounds with InChIKey, {int(lincs.Metadata_is_negcon.sum())} DMSO wells")
+    print(
+        f"LINCS: {len(lincs)} wells, {lincs.Metadata_Plate.nunique()} plates, {len(good)} features, "
+        f"{lincs.Metadata_ik14.nunique()} compounds with InChIKey, {int(lincs.Metadata_is_negcon.sum())} DMSO wells"
+    )
     return lincs
 
 
@@ -82,16 +84,17 @@ def build_rxrx3() -> pd.DataFrame:
     emb = pq.read_table(RAW / "rxrx3_core" / "OpenPhenom_rxrx3_core_embeddings.parquet").to_pandas()
     feats = [c for c in emb.columns if c.startswith("feature_")]
     df = meta.merge(emb, on="well_id", how="inner")
-    comp_plates = df[df.perturbation_type == "COMPOUND"].plate_key if "plate_key" in df else None
     df["plate_key"] = df.experiment_name + "_" + df.plate.astype(str)
     is_control = df.well_type_label.eq("Intron controls")
     # keep compound plates: plates that contain at least one compound well
     comp_plate_keys = set(df.loc[df.perturbation_type == "COMPOUND", "plate_key"])
-    df = df[df.plate_key.isin(comp_plate_keys) & (df.perturbation_type.eq("COMPOUND") | is_control)].copy()
+    df = df[
+        df.plate_key.isin(comp_plate_keys) & (df.perturbation_type.eq("COMPOUND") | is_control)
+    ].copy()
     is_control = df.well_type_label.eq("Intron controls")
     X = df[feats].to_numpy(float)
     out = np.empty_like(X)
-    for key, idx in df.groupby("plate_key").indices.items():
+    for idx in df.groupby("plate_key").indices.values():
         ctrl = idx[is_control.to_numpy()[idx]]
         if len(ctrl) < 4:
             ctrl = idx
@@ -112,8 +115,10 @@ def build_rxrx3() -> pd.DataFrame:
     df["Metadata_is_negcon"] = is_control.to_numpy()
     keep = [c for c in df.columns if c.startswith("Metadata_")] + feats
     df = df[keep]
-    print(f"RxRx3: {len(df)} wells on {df.Metadata_Plate.nunique()} compound plates, "
-          f"{df.Metadata_ik14.nunique()} compounds with InChIKey, {int(df.Metadata_is_negcon.sum())} control wells")
+    print(
+        f"RxRx3: {len(df)} wells on {df.Metadata_Plate.nunique()} compound plates, "
+        f"{df.Metadata_ik14.nunique()} compounds with InChIKey, {int(df.Metadata_is_negcon.sum())} control wells"
+    )
     return df
 
 
@@ -124,10 +129,18 @@ def build_jump(ik14_wanted: set[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     pf = pq.ParquetFile(RAW / "jump" / "compound_profiles_var_mad_int_featselect_harmony.parquet")
     meta_cols = ["Metadata_Source", "Metadata_Plate", "Metadata_Well", "Metadata_JCP2022"]
     m = pf.read(columns=meta_cols).to_pandas()
-    m = m.merge(plate[["Metadata_Source", "Metadata_Plate", "Metadata_PlateType"]], on=["Metadata_Source", "Metadata_Plate"], how="left")
+    m = m.merge(
+        plate[["Metadata_Source", "Metadata_Plate", "Metadata_PlateType"]],
+        on=["Metadata_Source", "Metadata_Plate"],
+        how="left",
+    )
     m["Metadata_ik14"] = m.Metadata_JCP2022.map(comp.set_index("Metadata_JCP2022").ik14)
     target2 = set(m.loc[m.Metadata_PlateType == "TARGET2", "Metadata_JCP2022"])
-    keep = m.Metadata_ik14.isin(ik14_wanted) | m.Metadata_JCP2022.isin(target2) | m.Metadata_ik14.eq(DMSO_IK14)
+    keep = (
+        m.Metadata_ik14.isin(ik14_wanted)
+        | m.Metadata_JCP2022.isin(target2)
+        | m.Metadata_ik14.eq(DMSO_IK14)
+    )
     idx = np.where(keep.to_numpy())[0]
     print(f"JUMP: keeping {len(idx)} of {len(m)} wells")
     feats = [c for c in pf.schema_arrow.names if c.startswith("X_")]
@@ -150,7 +163,9 @@ def main() -> None:
     jump.to_parquet(OUT / "jump_wells.parquet", index=False)
 
     # compound key table
-    j = comp[comp.ik14.isin(set(jump.Metadata_ik14.dropna()))].drop_duplicates("ik14")[["ik14", "Metadata_JCP2022", "Metadata_SMILES"]]
+    j = comp[comp.ik14.isin(set(jump.Metadata_ik14.dropna()))].drop_duplicates("ik14")[
+        ["ik14", "Metadata_JCP2022", "Metadata_SMILES"]
+    ]
     j = j.rename(columns={"Metadata_JCP2022": "jcp", "Metadata_SMILES": "smiles"})
     key = pd.DataFrame({"ik14": sorted(wanted | set(j.ik14))})
     key = key.merge(j, on="ik14", how="left")

@@ -84,11 +84,28 @@ def main() -> None:
 
     # ---------- consensus and replicate ceilings per context ----------
     ctx = {}
-    for name, df, feats in (("JUMP_U2OS", jump_trt, fj), ("LINCS_A549", lincs_p, fl), ("RxRx3_HUVEC", rxrx3_p, fr)):
+    for name, df, feats in (
+        ("JUMP_U2OS", jump_trt, fj),
+        ("LINCS_A549", lincs_p, fl),
+        ("RxRx3_HUVEC", rxrx3_p, fr),
+    ):
         ids, cons = consensus_by(df, feats, "Metadata_ik14")
-        ceil = cc.replicate_ceiling(df[feats].to_numpy(), df.Metadata_ik14.to_numpy(), df.Metadata_Plate.to_numpy(), seed=SEED)
-        ctx[name] = {"ids": ids, "cons": cons, "ceiling": ceil, "rel_count": rel_count(df), "n_wells": len(df)}
-        print(f"{name}: {len(ids)} compounds, replicate ceiling median cosine {ceil.ceiling_cosine.median():.3f}")
+        ceil = cc.replicate_ceiling(
+            df[feats].to_numpy(),
+            df.Metadata_ik14.to_numpy(),
+            df.Metadata_Plate.to_numpy(),
+            seed=SEED,
+        )
+        ctx[name] = {
+            "ids": ids,
+            "cons": cons,
+            "ceiling": ceil,
+            "rel_count": rel_count(df),
+            "n_wells": len(df),
+        }
+        print(
+            f"{name}: {len(ids)} compounds, replicate ceiling median cosine {ceil.ceiling_cosine.median():.3f}"
+        )
 
     summary = []
     per_rows = []
@@ -102,7 +119,17 @@ def main() -> None:
             return
         fn = np.nanmean if "fraction" in stat else np.nanmedian
         est, lo, hi = cc.bootstrap_ci(v, b, stat=fn, n_boot=n_boot, seed=SEED)
-        summary.append({"context": context, "statistic": stat, "value": est, "ci_low": lo, "ci_high": hi, "n": int(np.isfinite(v).sum()), **(extra or {})})
+        summary.append(
+            {
+                "context": context,
+                "statistic": stat,
+                "value": est,
+                "ci_low": lo,
+                "ci_high": hi,
+                "n": int(np.isfinite(v).sum()),
+                **(extra or {}),
+            }
+        )
 
     # ---------- B2: site effect inside JUMP (Target-2 compounds across sources), direct cosine ----------
     t2 = jump_trt[jump_trt.Metadata_is_target2]
@@ -121,45 +148,139 @@ def main() -> None:
     for src, g in t2.groupby("Metadata_Source"):
         if src not in per_source:
             continue
-        c = cc.replicate_ceiling(g[fj].to_numpy(), g.Metadata_ik14.to_numpy(), g.Metadata_Plate.to_numpy(), seed=SEED)
+        c = cc.replicate_ceiling(
+            g[fj].to_numpy(), g.Metadata_ik14.to_numpy(), g.Metadata_Plate.to_numpy(), seed=SEED
+        )
         c["source"] = src
         ceil_rows.append(c.reset_index())
     t2_ceil = pd.concat(ceil_rows, ignore_index=True)
     t2_ceil.to_csv(TABLES / "stage_b_target2_within_source_ceiling.csv", index=False)
-    summary.append({"context": "JUMP_U2OS_within_source", "statistic": "target2_replicate_ceiling_cosine_median", "value": float(t2_ceil.ceiling_cosine.median()), "n": len(t2_ceil)})
+    summary.append(
+        {
+            "context": "JUMP_U2OS_within_source",
+            "statistic": "target2_replicate_ceiling_cosine_median",
+            "value": float(t2_ceil.ceiling_cosine.median()),
+            "n": len(t2_ceil),
+        }
+    )
     # validation of the RSA statistic on a known positive: same compounds, same features, two sources
     rsa_val = []
     for s1, s2 in itertools.combinations(sorted(per_source), 2):
         r = cc.rsa_cross_context(*per_source[s1], *per_source[s2])
-        rsa_val.append({"source_a": s1, "source_b": s2, "rsa_fraction_p<0.05": float((r.p_empirical < 0.05).mean()), "rsa_top10": float((r.rank_a_to_b <= 10).mean()), "rsa_spearman_median": float(r.rsa_spearman.median())})
+        rsa_val.append(
+            {
+                "source_a": s1,
+                "source_b": s2,
+                "rsa_fraction_p<0.05": float((r.p_empirical < 0.05).mean()),
+                "rsa_top10": float((r.rank_a_to_b <= 10).mean()),
+                "rsa_spearman_median": float(r.rsa_spearman.median()),
+            }
+        )
     rsa_val = pd.DataFrame(rsa_val)
     rsa_val.to_csv(TABLES / "stage_b_rsa_validation_sources.csv", index=False)
-    summary.append({"context": "RSA_validation_JUMP_source_pairs", "statistic": "rsa_fraction_p<0.05_median_over_pairs", "value": float(rsa_val["rsa_fraction_p<0.05"].median()), "n": len(rsa_val)})
-    summary.append({"context": "RSA_validation_JUMP_source_pairs", "statistic": "rsa_top10_median_over_pairs", "value": float(rsa_val.rsa_top10.median()), "n": len(rsa_val)})
+    summary.append(
+        {
+            "context": "RSA_validation_JUMP_source_pairs",
+            "statistic": "rsa_fraction_p<0.05_median_over_pairs",
+            "value": float(rsa_val["rsa_fraction_p<0.05"].median()),
+            "n": len(rsa_val),
+        }
+    )
+    summary.append(
+        {
+            "context": "RSA_validation_JUMP_source_pairs",
+            "statistic": "rsa_top10_median_over_pairs",
+            "value": float(rsa_val.rsa_top10.median()),
+            "n": len(rsa_val),
+        }
+    )
     site = pd.concat(pair_rows, ignore_index=True)
     site.to_csv(TABLES / "stage_b_site_pairs.csv", index=False)
-    site_per = site.groupby("group").agg(cosine=("cosine", "median"), null_mean=("null_mean", "median"), frac_p=("p_empirical", lambda p: (p < 0.05).mean()), rank=("rank_a_to_b", "median"))
+    site_per = site.groupby("group").agg(
+        cosine=("cosine", "median"),
+        null_mean=("null_mean", "median"),
+        frac_p=("p_empirical", lambda p: (p < 0.05).mean()),
+        rank=("rank_a_to_b", "median"),
+    )
     site_per["scaffold"] = site_per.index.map(key.scaffold)
     site_per.to_csv(TABLES / "stage_b_site_per_compound.csv")
     add("site_effect_cosine_median", site_per.cosine, site_per.scaffold, "JUMP_U2OS_across_sources")
-    add("site_effect_null_median", site_per.null_mean, site_per.scaffold, "JUMP_U2OS_across_sources")
-    add("site_effect_fraction_p<0.05", site_per.frac_p, site_per.scaffold, "JUMP_U2OS_across_sources")
-    summary.append({"context": "JUMP_U2OS_across_sources", "statistic": "n_sources", "value": len(per_source), "n": len(site_per)})
-    summary.append({"context": "JUMP_U2OS_across_sources", "statistic": "retrieval_top10_median_over_pairs", "value": float(site.groupby(["source_a", "source_b"]).apply(lambda g: (g.rank_a_to_b <= 10).mean()).median()), "n": len(site_per)})
+    add(
+        "site_effect_null_median", site_per.null_mean, site_per.scaffold, "JUMP_U2OS_across_sources"
+    )
+    add(
+        "site_effect_fraction_p<0.05",
+        site_per.frac_p,
+        site_per.scaffold,
+        "JUMP_U2OS_across_sources",
+    )
+    summary.append(
+        {
+            "context": "JUMP_U2OS_across_sources",
+            "statistic": "n_sources",
+            "value": len(per_source),
+            "n": len(site_per),
+        }
+    )
+    summary.append(
+        {
+            "context": "JUMP_U2OS_across_sources",
+            "statistic": "retrieval_top10_median_over_pairs",
+            "value": float(
+                site.groupby(["source_a", "source_b"])
+                .apply(lambda g: (g.rank_a_to_b <= 10).mean())
+                .median()
+            ),
+            "n": len(site_per),
+        }
+    )
     # the Stage A line effect on the same 302 compounds, for H5
     pilot = pd.read_csv(TABLES / "pilot_per_perturbation.csv")
-    pilot = pilot[(pilot.perturbation_type == "compound") & (pilot.comparison == "A549_vs_U2OS") & (pilot.time_h == 48)].copy()
+    pilot = pilot[
+        (pilot.perturbation_type == "compound")
+        & (pilot.comparison == "A549_vs_U2OS")
+        & (pilot.time_h == 48)
+    ].copy()
     pilot["ik14"] = pilot.group.str[:14]
     pilot = pilot.groupby("ik14").cosine.median().to_frame()
     both = site_per.index.intersection(pilot.index)
     diff = site_per.loc[both, "cosine"].to_numpy() - pilot.loc[both, "cosine"].to_numpy()
-    est, lo, hi = cc.bootstrap_ci(diff, site_per.loc[both, "scaffold"].to_numpy(), n_boot=n_boot, seed=SEED)
-    summary.append({"context": "H5_site_minus_line_same_compounds", "statistic": "median_paired_difference_cosine", "value": est, "ci_low": lo, "ci_high": hi, "n": len(both)})
-    summary.append({"context": "H5_site_minus_line_same_compounds", "statistic": "line_effect_pilot_48h_cosine_median", "value": float(pilot.loc[both, "cosine"].median()), "n": len(both)})
-    summary.append({"context": "H5_site_minus_line_same_compounds", "statistic": "site_effect_cosine_median", "value": float(site_per.loc[both, "cosine"].median()), "n": len(both)})
+    est, lo, hi = cc.bootstrap_ci(
+        diff, site_per.loc[both, "scaffold"].to_numpy(), n_boot=n_boot, seed=SEED
+    )
+    summary.append(
+        {
+            "context": "H5_site_minus_line_same_compounds",
+            "statistic": "median_paired_difference_cosine",
+            "value": est,
+            "ci_low": lo,
+            "ci_high": hi,
+            "n": len(both),
+        }
+    )
+    summary.append(
+        {
+            "context": "H5_site_minus_line_same_compounds",
+            "statistic": "line_effect_pilot_48h_cosine_median",
+            "value": float(pilot.loc[both, "cosine"].median()),
+            "n": len(both),
+        }
+    )
+    summary.append(
+        {
+            "context": "H5_site_minus_line_same_compounds",
+            "statistic": "site_effect_cosine_median",
+            "value": float(site_per.loc[both, "cosine"].median()),
+            "n": len(both),
+        }
+    )
 
     # ---------- B3a: RSA across contexts; B3b: ridge map ----------
-    pairs = [("JUMP_U2OS", "LINCS_A549"), ("JUMP_U2OS", "RxRx3_HUVEC"), ("LINCS_A549", "RxRx3_HUVEC")]
+    pairs = [
+        ("JUMP_U2OS", "LINCS_A549"),
+        ("JUMP_U2OS", "RxRx3_HUVEC"),
+        ("LINCS_A549", "RxRx3_HUVEC"),
+    ]
     rsa_tables = {}
     for a, b in pairs:
         A, B = ctx[a], ctx[b]
@@ -168,8 +289,12 @@ def main() -> None:
         r["ceiling_a"] = A["ceiling"].ceiling_cosine.reindex(r.index)
         r["ceiling_b"] = B["ceiling"].ceiling_cosine.reindex(r.index)
         r["rel_count_lincs"] = ctx["LINCS_A549"]["rel_count"].reindex(r.index)
-        r["moa"] = r.index.map(lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_moa)
-        r["pert_iname"] = r.index.map(lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_pert_iname)
+        r["moa"] = r.index.map(
+            lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_moa
+        )
+        r["pert_iname"] = r.index.map(
+            lincs.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_pert_iname
+        )
         r["pair"] = f"{a}_vs_{b}"
         rsa_tables[(a, b)] = r
         per_rows.append(r.reset_index())
@@ -188,19 +313,51 @@ def main() -> None:
             rr["scaffold"] = rr.index.map(key.scaffold)
             add("rsa_reproducible_anchors_spearman_median", rr.rsa_spearman, rr.scaffold, label)
             add("rsa_reproducible_anchors_null_median", rr.null_mean, rr.scaffold, label)
-            add("rsa_reproducible_anchors_fraction_p<0.05", (rr.p_empirical < 0.05).astype(float), rr.scaffold, label)
+            add(
+                "rsa_reproducible_anchors_fraction_p<0.05",
+                (rr.p_empirical < 0.05).astype(float),
+                rr.scaffold,
+                label,
+            )
             rs = cc.retrieval_summary(rr.rank_a_to_b.to_numpy(), int(rr.n_candidates.iloc[0]))
             for k in ("mAP", "top10", "chance_mAP"):
-                summary.append({"context": label, "statistic": f"rsa_reproducible_anchors_retrieval_a_to_b_{k}", "value": rs[k], "n": len(rr)})
+                summary.append(
+                    {
+                        "context": label,
+                        "statistic": f"rsa_reproducible_anchors_retrieval_a_to_b_{k}",
+                        "value": rs[k],
+                        "n": len(rr),
+                    }
+                )
             r["p_empirical_reproducible_anchors"] = rr.p_empirical.reindex(r.index)
             r["rsa_spearman_reproducible_anchors"] = rr.rsa_spearman.reindex(r.index)
         add("rsa_spearman_median_both_reproducible", r.rsa_spearman, r.scaffold, label, rep)
-        add("rsa_fraction_p<0.05_both_reproducible", (r.p_empirical < 0.05).astype(float), r.scaffold, label, rep)
-        summary.append({"context": label, "statistic": "n_both_reproducible", "value": int(rep.sum()), "n": len(r)})
+        add(
+            "rsa_fraction_p<0.05_both_reproducible",
+            (r.p_empirical < 0.05).astype(float),
+            r.scaffold,
+            label,
+            rep,
+        )
+        summary.append(
+            {
+                "context": label,
+                "statistic": "n_both_reproducible",
+                "value": int(rep.sum()),
+                "n": len(r),
+            }
+        )
         for direction, col in (("a_to_b", "rank_a_to_b"), ("b_to_a", "rank_b_to_a")):
             rs = cc.retrieval_summary(r.loc[rep, col].to_numpy(), int(r.n_candidates.iloc[0]))
             for k in ("mAP", "top10"):
-                summary.append({"context": label, "statistic": f"rsa_retrieval_{direction}_{k}_both_reproducible", "value": rs[k], "n": int(rep.sum())})
+                summary.append(
+                    {
+                        "context": label,
+                        "statistic": f"rsa_retrieval_{direction}_{k}_both_reproducible",
+                        "value": rs[k],
+                        "n": int(rep.sum()),
+                    }
+                )
         # activity transfer across datasets: does phenotypic strength in A predict strength in B?
         ok = r.ceiling_a.notna() & r.ceiling_b.notna()
         rho = spearmanr(r.ceiling_a[ok], r.ceiling_b[ok]).statistic
@@ -208,21 +365,65 @@ def main() -> None:
         norm_b = pd.Series(np.linalg.norm(B["cons"], axis=1), index=B["ids"]).reindex(r.index)
         rho_n = spearmanr(norm_a[ok], norm_b[ok]).statistic
         rep_a, rep_b = (r.ceiling_a >= 0.2), (r.ceiling_b >= 0.2)
-        summary.append({"context": label, "statistic": "activity_spearman_replicate_ceiling", "value": float(rho), "n": int(ok.sum())})
-        summary.append({"context": label, "statistic": "activity_spearman_consensus_norm", "value": float(rho_n), "n": int(ok.sum())})
-        summary.append({"context": label, "statistic": "fraction_reproducible_in_A_also_reproducible_in_B", "value": float((rep_a & rep_b).sum() / max(rep_a.sum(), 1)), "n": int(rep_a.sum())})
-        summary.append({"context": label, "statistic": "fraction_reproducible_in_B_also_reproducible_in_A", "value": float((rep_a & rep_b).sum() / max(rep_b.sum(), 1)), "n": int(rep_b.sum())})
+        summary.append(
+            {
+                "context": label,
+                "statistic": "activity_spearman_replicate_ceiling",
+                "value": float(rho),
+                "n": int(ok.sum()),
+            }
+        )
+        summary.append(
+            {
+                "context": label,
+                "statistic": "activity_spearman_consensus_norm",
+                "value": float(rho_n),
+                "n": int(ok.sum()),
+            }
+        )
+        summary.append(
+            {
+                "context": label,
+                "statistic": "fraction_reproducible_in_A_also_reproducible_in_B",
+                "value": float((rep_a & rep_b).sum() / max(rep_a.sum(), 1)),
+                "n": int(rep_a.sum()),
+            }
+        )
+        summary.append(
+            {
+                "context": label,
+                "statistic": "fraction_reproducible_in_B_also_reproducible_in_A",
+                "value": float((rep_a & rep_b).sum() / max(rep_b.sum(), 1)),
+                "n": int(rep_b.sum()),
+            }
+        )
         cm = r.rel_count_lincs.between(*COUNT_WINDOW).to_numpy()
-        add("rsa_fraction_p<0.05_count_matched_lincs", (r.p_empirical < 0.05).astype(float), r.scaffold, label, cm)
+        add(
+            "rsa_fraction_p<0.05_count_matched_lincs",
+            (r.p_empirical < 0.05).astype(float),
+            r.scaffold,
+            label,
+            cm,
+        )
         add("rsa_spearman_median_count_matched_lincs", r.rsa_spearman, r.scaffold, label, cm)
         for direction, col in (("a_to_b", "rank_a_to_b"), ("b_to_a", "rank_b_to_a")):
             rs = cc.retrieval_summary(r[col].to_numpy(), int(r.n_candidates.iloc[0]))
             for k, v in rs.items():
-                summary.append({"context": label, "statistic": f"rsa_retrieval_{direction}_{k}", "value": v, "n": len(r)})
+                summary.append(
+                    {
+                        "context": label,
+                        "statistic": f"rsa_retrieval_{direction}_{k}",
+                        "value": v,
+                        "n": len(r),
+                    }
+                )
         # ridge map A -> B and B -> A with scaffold-blocked folds
         common, ia, ib = np.intersect1d(A["ids"], B["ids"], return_indices=True)
         blocks = key.scaffold.reindex(common).fillna(pd.Series(common, index=common)).to_numpy()
-        for src_name, src, tgt, tgt_ceiling in ((a, A["cons"][ia], B["cons"][ib], B["ceiling"]), (b, B["cons"][ib], A["cons"][ia], A["ceiling"])):
+        for src_name, src, tgt, tgt_ceiling in (
+            (a, A["cons"][ia], B["cons"][ib], B["ceiling"]),
+            (b, B["cons"][ib], A["cons"][ia], A["ceiling"]),
+        ):
             tgt_name = b if src_name == a else a
             res, _ = cc.ridge_map_cv(common, src, tgt, blocks, seed=SEED)
             rs = cc.retrieval_summary(res["rank"].to_numpy(), len(common))
@@ -231,23 +432,63 @@ def main() -> None:
             rs_t = cc.retrieval_summary(tan, len(common))
             ceil_vals = tgt_ceiling.ceiling_cosine.reindex(common)
             for k in ("mAP", "top1", "top10", "chance_mAP"):
-                summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": f"ridge_{k}", "value": rs[k], "n": len(common)})
+                summary.append(
+                    {
+                        "context": f"ridge_{src_name}_to_{tgt_name}",
+                        "statistic": f"ridge_{k}",
+                        "value": rs[k],
+                        "n": len(common),
+                    }
+                )
                 if k != "chance_mAP":
-                    summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": f"tanimoto_nn_{k}", "value": rs_t[k], "n": len(common)})
-            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "ridge_cosine_to_truth_median", "value": float(res.cosine_to_truth.median()), "n": len(common)})
-            summary.append({"context": f"ridge_{src_name}_to_{tgt_name}", "statistic": "target_replicate_ceiling_median", "value": float(ceil_vals.median()), "n": int(ceil_vals.notna().sum())})
+                    summary.append(
+                        {
+                            "context": f"ridge_{src_name}_to_{tgt_name}",
+                            "statistic": f"tanimoto_nn_{k}",
+                            "value": rs_t[k],
+                            "n": len(common),
+                        }
+                    )
+            summary.append(
+                {
+                    "context": f"ridge_{src_name}_to_{tgt_name}",
+                    "statistic": "ridge_cosine_to_truth_median",
+                    "value": float(res.cosine_to_truth.median()),
+                    "n": len(common),
+                }
+            )
+            summary.append(
+                {
+                    "context": f"ridge_{src_name}_to_{tgt_name}",
+                    "statistic": "target_replicate_ceiling_median",
+                    "value": float(ceil_vals.median()),
+                    "n": int(ceil_vals.notna().sum()),
+                }
+            )
             res["pair"] = f"ridge_{src_name}_to_{tgt_name}"
-            res.reset_index().to_csv(TABLES / f"stage_b_ridge_{src_name}_to_{tgt_name}.csv", index=False)
+            res.reset_index().to_csv(
+                TABLES / f"stage_b_ridge_{src_name}_to_{tgt_name}.csv", index=False
+            )
 
     # ---------- H9: dose axis, JUMP (10 uM) vs LINCS per dose ----------
     dose_rows = []
     J = ctx["JUMP_U2OS"]
-    for dose, g in lincs[~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna()].groupby("Metadata_dose_uM"):
+    for dose, g in lincs[~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna()].groupby(
+        "Metadata_dose_uM"
+    ):
         if g.Metadata_ik14.nunique() < 100:
             continue
         ids, cons = consensus_by(g, fl, "Metadata_ik14")
         r = cc.rsa_cross_context(J["ids"], J["cons"], ids, cons)
-        dose_rows.append({"lincs_dose_uM": dose, "n": len(r), "rsa_spearman_median": float(r.rsa_spearman.median()), "fraction_p<0.05": float((r.p_empirical < 0.05).mean()), "top10": float((r.rank_a_to_b <= 10).mean())})
+        dose_rows.append(
+            {
+                "lincs_dose_uM": dose,
+                "n": len(r),
+                "rsa_spearman_median": float(r.rsa_spearman.median()),
+                "fraction_p<0.05": float((r.p_empirical < 0.05).mean()),
+                "top10": float((r.rank_a_to_b <= 10).mean()),
+            }
+        )
     dose = pd.DataFrame(dose_rows).sort_values("lincs_dose_uM")
     dose.to_csv(TABLES / "stage_b_dose.csv", index=False)
     print(dose.to_string(index=False))
@@ -258,8 +499,19 @@ def main() -> None:
         for moa, g in r.dropna(subset=["moa"]).groupby("moa"):
             if len(g) < 5:
                 continue
-            moa_rows.append({"pair": f"{a}_vs_{b}", "moa": moa, "n": len(g), "rsa_spearman_median": float(g.rsa_spearman.median()), "fraction_p<0.05": float((g.p_empirical < 0.05).mean()), "median_rel_count_lincs": float(g.rel_count_lincs.median())})
-    moa_df = pd.DataFrame(moa_rows).sort_values(["pair", "fraction_p<0.05"], ascending=[True, False])
+            moa_rows.append(
+                {
+                    "pair": f"{a}_vs_{b}",
+                    "moa": moa,
+                    "n": len(g),
+                    "rsa_spearman_median": float(g.rsa_spearman.median()),
+                    "fraction_p<0.05": float((g.p_empirical < 0.05).mean()),
+                    "median_rel_count_lincs": float(g.rel_count_lincs.median()),
+                }
+            )
+    moa_df = pd.DataFrame(moa_rows).sort_values(
+        ["pair", "fraction_p<0.05"], ascending=[True, False]
+    )
     moa_df.to_csv(TABLES / "stage_b_moa.csv", index=False)
 
     per = pd.concat(per_rows, ignore_index=True)
@@ -297,9 +549,21 @@ def main() -> None:
 
     fig, ax = plt.subplots(figsize=(6, 3.6))
     vals = [site_per.loc[both, "cosine"], pilot.loc[both, "cosine"]]
-    ax.boxplot(vals, tick_labels=["same line, other lab\n(JUMP sources, U2OS)", "same lab, other line\n(pilot, A549 vs U2OS)"], showfliers=False)
+    ax.boxplot(
+        vals,
+        tick_labels=[
+            "same line, other lab\n(JUMP sources, U2OS)",
+            "same lab, other line\n(pilot, A549 vs U2OS)",
+        ],
+        showfliers=False,
+    )
     for i, v in enumerate(vals, start=1):
-        ax.scatter(np.full(len(v), i) + np.random.default_rng(SEED).uniform(-0.15, 0.15, len(v)), v, s=6, alpha=0.5)
+        ax.scatter(
+            np.full(len(v), i) + np.random.default_rng(SEED).uniform(-0.15, 0.15, len(v)),
+            v,
+            s=6,
+            alpha=0.5,
+        )
     ax.set_ylabel("matched cosine, same compound")
     ax.set_title(f"Site effect vs line effect on the same {len(both)} compounds")
     fig.tight_layout()
@@ -319,7 +583,9 @@ def main() -> None:
     print("done")
 
 
-def tanimoto_baseline(common: np.ndarray, tgt: np.ndarray, blocks: np.ndarray, key: pd.DataFrame) -> np.ndarray:
+def tanimoto_baseline(
+    common: np.ndarray, tgt: np.ndarray, blocks: np.ndarray, key: pd.DataFrame
+) -> np.ndarray:
     """Rank obtained by predicting each held-out compound's target profile as that of its nearest
     training neighbour by Tanimoto similarity of Morgan fingerprints (structure-only baseline)."""
     from rdkit import Chem, DataStructs, RDLogger
@@ -344,7 +610,12 @@ def tanimoto_baseline(common: np.ndarray, tgt: np.ndarray, blocks: np.ndarray, k
             if fps[i] is None:
                 pred[i] = tgt[train].mean(axis=0)
                 continue
-            sims = np.array([DataStructs.TanimotoSimilarity(fps[i], f) if f is not None else -1 for f in train_fps])
+            sims = np.array(
+                [
+                    DataStructs.TanimotoSimilarity(fps[i], f) if f is not None else -1
+                    for f in train_fps
+                ]
+            )
             pred[i] = tgt[train[int(np.argmax(sims))]]
     sim = cc.cosine_matrix(pred, tgt)
     diag = np.diag(sim).copy()

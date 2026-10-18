@@ -50,7 +50,10 @@ def md5(path: Path) -> str:
 def main() -> None:
     meta = RAW / "metadata"
     fetch(f"{GH}/metadata/platemaps/{BATCH}/barcode_platemap.csv", meta / "barcode_platemap.csv")
-    fetch(f"{GH}/metadata/moa/repurposing_info_external_moa_map_resolved.tsv", meta / "repurposing_info_external_moa_map_resolved.tsv")
+    fetch(
+        f"{GH}/metadata/moa/repurposing_info_external_moa_map_resolved.tsv",
+        meta / "repurposing_info_external_moa_map_resolved.tsv",
+    )
     fetch(f"{GH}/metadata/moa/repurposing_info_long.tsv", meta / "repurposing_info_long.tsv")
     bc = pd.read_csv(meta / "barcode_platemap.csv")
     for pm in bc.Plate_Map_Name.unique():
@@ -67,7 +70,9 @@ def main() -> None:
             else:
                 print(f"FAIL {fname}", file=sys.stderr)
         print(f"  {plate} done")
-    pd.DataFrame(manifest, columns=["plate", "variant", "bytes", "md5"]).to_csv(RAW / "profiles_manifest.csv", index=False)
+    pd.DataFrame(manifest, columns=["plate", "variant", "bytes", "md5"]).to_csv(
+        RAW / "profiles_manifest.csv", index=False
+    )
     print(f"downloaded {len(manifest)} files")
 
 

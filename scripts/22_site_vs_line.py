@@ -43,7 +43,9 @@ def consensus(df, feats, key="Metadata_ik14"):
 
 def ceiling(df, feats, key="Metadata_ik14"):
     t = df[df[key].notna() & ~df.Metadata_is_negcon]
-    return cc.replicate_ceiling(t[feats].to_numpy(), t[key].to_numpy(), t.Metadata_Plate.to_numpy(), seed=SEED).ceiling_cosine
+    return cc.replicate_ceiling(
+        t[feats].to_numpy(), t[key].to_numpy(), t.Metadata_Plate.to_numpy(), seed=SEED
+    ).ceiling_cosine
 
 
 def main():
@@ -58,7 +60,9 @@ def main():
     feats = feats_of(panel)
     pilot = pd.read_parquet(PROC / "pilot_wells_compound.parquet")
     pilot = pilot[(pilot.Metadata_Cell_line == "Parental") & (pilot.Metadata_Time == 48)].copy()
-    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(pilot.Metadata_pert_type == "trt")
+    pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(
+        pilot.Metadata_pert_type == "trt"
+    )
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
     feats = [f for f in feats if f in pilot.columns and pilot[f].notna().all()]
     print(f"{len(feats)} named features shared by the Target-2 panel and the pilot")
@@ -87,7 +91,10 @@ def main():
 
     per = []
     # S_site: all source pairs
-    site_rows = [paired(sources[a], sources[b], f"site:{a}|{b}") for a, b in itertools.combinations(sorted(sources), 2)]
+    site_rows = [
+        paired(sources[a], sources[b], f"site:{a}|{b}")
+        for a, b in itertools.combinations(sorted(sources), 2)
+    ]
     site = pd.concat(site_rows)
     per.append(site.reset_index())
     s_site = site.groupby("group").cosine.median()
@@ -100,21 +107,45 @@ def main():
     lab = pd.concat(lab_rows)
     per.append(lab.reset_index())
     s_lab = lab.groupby("group").cosine.median()
-    s_lab_broad = lab[lab.comparison == "lab:pilotU2OS|source_4"].cosine if (lab.comparison == "lab:pilotU2OS|source_4").any() else None
+    s_lab_broad = (
+        lab[lab.comparison == "lab:pilotU2OS|source_4"].cosine
+        if (lab.comparison == "lab:pilotU2OS|source_4").any()
+        else None
+    )
     # S_site_x_line: pilot A549 vs each source U2OS
-    sxl_rows = [paired(pil["A549"], sources[s], f"site_x_line:pilotA549|{s}") for s in sorted(sources)]
+    sxl_rows = [
+        paired(pil["A549"], sources[s], f"site_x_line:pilotA549|{s}") for s in sorted(sources)
+    ]
     sxl = pd.concat(sxl_rows)
     per.append(sxl.reset_index())
     s_sxl = sxl.groupby("group").cosine.median()
 
     # noise-corrected versions
     src_ceil_med = pd.concat([c for c in src_ceil.values() if c is not None], axis=1).median(axis=1)
-    nc_site = cc.noise_corrected(s_site.to_numpy(), src_ceil_med.reindex(s_site.index).to_numpy(), src_ceil_med.reindex(s_site.index).to_numpy())
-    nc_line = cc.noise_corrected(line.cosine.to_numpy(), pil_ceil["A549"].reindex(line.index).to_numpy(), pil_ceil["U2OS"].reindex(line.index).to_numpy())
-    nc_sxl = cc.noise_corrected(s_sxl.to_numpy(), pil_ceil["A549"].reindex(s_sxl.index).to_numpy(), src_ceil_med.reindex(s_sxl.index).to_numpy())
-    nc_lab = cc.noise_corrected(s_lab.to_numpy(), pil_ceil["U2OS"].reindex(s_lab.index).to_numpy(), src_ceil_med.reindex(s_lab.index).to_numpy())
+    nc_site = cc.noise_corrected(
+        s_site.to_numpy(),
+        src_ceil_med.reindex(s_site.index).to_numpy(),
+        src_ceil_med.reindex(s_site.index).to_numpy(),
+    )
+    nc_line = cc.noise_corrected(
+        line.cosine.to_numpy(),
+        pil_ceil["A549"].reindex(line.index).to_numpy(),
+        pil_ceil["U2OS"].reindex(line.index).to_numpy(),
+    )
+    nc_sxl = cc.noise_corrected(
+        s_sxl.to_numpy(),
+        pil_ceil["A549"].reindex(s_sxl.index).to_numpy(),
+        src_ceil_med.reindex(s_sxl.index).to_numpy(),
+    )
+    nc_lab = cc.noise_corrected(
+        s_lab.to_numpy(),
+        pil_ceil["U2OS"].reindex(s_lab.index).to_numpy(),
+        src_ceil_med.reindex(s_lab.index).to_numpy(),
+    )
 
-    common = s_site.index.intersection(line.index).intersection(s_lab.index).intersection(s_sxl.index)
+    common = (
+        s_site.index.intersection(line.index).intersection(s_lab.index).intersection(s_sxl.index)
+    )
     tab = pd.DataFrame(
         {
             "S_site": s_site.reindex(common),
@@ -131,7 +162,9 @@ def main():
             "ceiling_pilot_A549": pil_ceil["A549"].reindex(common),
             "ceiling_pilot_U2OS": pil_ceil["U2OS"].reindex(common),
             "scaffold": scaf.reindex(common),
-            "pert_iname": pilot.drop_duplicates("Metadata_ik14").set_index("Metadata_ik14").Metadata_pert_iname.reindex(common),
+            "pert_iname": pilot.drop_duplicates("Metadata_ik14")
+            .set_index("Metadata_ik14")
+            .Metadata_pert_iname.reindex(common),
         }
     )
     tab.index.name = "ik14"
@@ -141,10 +174,32 @@ def main():
     summary = []
 
     def add(name, v, stat=np.nanmedian):
-        est, lo, hi = cc.bootstrap_ci(np.asarray(v, float), blocks, stat=stat, n_boot=n_boot, seed=SEED)
-        summary.append({"statistic": name, "value": est, "ci_low": lo, "ci_high": hi, "n": int(np.isfinite(np.asarray(v, float)).sum())})
+        est, lo, hi = cc.bootstrap_ci(
+            np.asarray(v, float), blocks, stat=stat, n_boot=n_boot, seed=SEED
+        )
+        summary.append(
+            {
+                "statistic": name,
+                "value": est,
+                "ci_low": lo,
+                "ci_high": hi,
+                "n": int(np.isfinite(np.asarray(v, float)).sum()),
+            }
+        )
 
-    for col in ["S_site", "S_line", "S_lab_pilot", "S_site_x_line", "nc_site", "nc_line", "nc_lab_pilot", "nc_site_x_line", "ceiling_jump_within_source", "ceiling_pilot_A549", "ceiling_pilot_U2OS"]:
+    for col in [
+        "S_site",
+        "S_line",
+        "S_lab_pilot",
+        "S_site_x_line",
+        "nc_site",
+        "nc_line",
+        "nc_lab_pilot",
+        "nc_site_x_line",
+        "ceiling_jump_within_source",
+        "ceiling_pilot_A549",
+        "ceiling_pilot_U2OS",
+    ]:
         add(f"{col}_median", tab[col])
     add("H5prime_paired_diff_line_minus_site", tab.S_line - tab.S_site)
     add("H10_paired_diff_site_x_line_minus_site", tab.S_site_x_line - tab.S_site)
@@ -153,30 +208,59 @@ def main():
     add("fraction_S_line_p<0.05", (tab.S_line_p < 0.05).astype(float), np.nanmean)
     add("fraction_S_site_p<0.05_mean_over_pairs", tab.S_site_frac_p, np.nanmean)
     if s_lab_broad is not None:
-        summary.append({"statistic": "S_lab_pilotU2OS_vs_source_4_Broad_median", "value": float(s_lab_broad.median()), "n": len(s_lab_broad)})
+        summary.append(
+            {
+                "statistic": "S_lab_pilotU2OS_vs_source_4_Broad_median",
+                "value": float(s_lab_broad.median()),
+                "n": len(s_lab_broad),
+            }
+        )
     summary.append({"statistic": "n_sources", "value": len(sources), "n": len(tab)})
     summary.append({"statistic": "n_features", "value": len(feats), "n": len(tab)})
     # per-source table
     per_src = []
     for s in sorted(sources):
-        l = lab[lab.comparison == f"lab:pilotU2OS|{s}"]
+        lab_s = lab[lab.comparison == f"lab:pilotU2OS|{s}"]
         x = sxl[sxl.comparison == f"site_x_line:pilotA549|{s}"]
-        ss = site[(site.comparison.str.contains(f"|{s}", regex=False)) | (site.comparison.str.contains(f":{s}|", regex=False))]
-        per_src.append({"source": s, "n_plates": int(panel[panel.Metadata_Source == s].Metadata_Plate.nunique()), "within_source_ceiling": float(src_ceil[s].median()) if src_ceil[s] is not None else np.nan, "site_vs_other_sources_cosine": float(ss.cosine.median()), "lab_pilotU2OS_cosine": float(l.cosine.median()), "lab_frac_p": float((l.p_empirical < 0.05).mean()), "site_x_line_cosine": float(x.cosine.median()), "site_x_line_frac_p": float((x.p_empirical < 0.05).mean())})
+        ss = site[
+            (site.comparison.str.contains(f"|{s}", regex=False))
+            | (site.comparison.str.contains(f":{s}|", regex=False))
+        ]
+        per_src.append(
+            {
+                "source": s,
+                "n_plates": int(panel[panel.Metadata_Source == s].Metadata_Plate.nunique()),
+                "within_source_ceiling": float(src_ceil[s].median())
+                if src_ceil[s] is not None
+                else np.nan,
+                "site_vs_other_sources_cosine": float(ss.cosine.median()),
+                "lab_pilotU2OS_cosine": float(lab_s.cosine.median()),
+                "lab_frac_p": float((lab_s.p_empirical < 0.05).mean()),
+                "site_x_line_cosine": float(x.cosine.median()),
+                "site_x_line_frac_p": float((x.p_empirical < 0.05).mean()),
+            }
+        )
     per_src = pd.DataFrame(per_src)
     per_src.to_csv(TABLES / "stage_c_site_line_per_source.csv", index=False)
     print(per_src.round(3).to_string(index=False))
 
     # ---------- C2: direct named-feature comparison JUMP-Target-2 vs LINCS ----------
     lincs = pd.read_parquet(PROC / "stage_b" / "lincs_wells.parquet")
-    lincs = lincs[~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna() & lincs.Metadata_dose_uM.notna()].copy()
+    lincs = lincs[
+        ~lincs.Metadata_is_negcon & lincs.Metadata_ik14.notna() & lincs.Metadata_dose_uM.notna()
+    ].copy()
     lincs["_gap"] = (np.log(lincs.Metadata_dose_uM) - np.log(10)).abs()
     lincs = lincs[lincs._gap == lincs.groupby("Metadata_ik14")._gap.transform("min")]
     lf = [f for f in feats if f in lincs.columns]
     print(f"C2: {len(lf)} named features shared by JUMP-Target-2 and LINCS")
     jump_all = consensus(panel, lf)
     lincs_ids, lincs_cons = cc.consensus(lincs[lf].to_numpy(), lincs.Metadata_ik14.to_numpy())
-    lincs_ceil = cc.replicate_ceiling(lincs[lf].to_numpy(), lincs.Metadata_ik14.to_numpy(), lincs.Metadata_Plate.to_numpy(), seed=SEED).ceiling_cosine
+    lincs_ceil = cc.replicate_ceiling(
+        lincs[lf].to_numpy(),
+        lincs.Metadata_ik14.to_numpy(),
+        lincs.Metadata_Plate.to_numpy(),
+        seed=SEED,
+    ).ceiling_cosine
     c2 = cc.cross_context(*jump_all, lincs_ids, lincs_cons)
     c2["comparison"] = "C2:JUMP_T2_allsources_U2OS|LINCS_A549_direct"
     c2["ceiling_lincs"] = lincs_ceil.reindex(c2.index)
@@ -185,33 +269,65 @@ def main():
     c2["rsa_spearman"] = rsa.rsa_spearman.reindex(c2.index)
     c2["rsa_p"] = rsa.p_empirical.reindex(c2.index)
     # same compounds in the pilot, same features
-    pil_lf = cc.cross_context(*consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf), *consensus(pilot[pilot.Metadata_Cell_type == "U2OS"], lf))
+    pil_lf = cc.cross_context(
+        *consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf),
+        *consensus(pilot[pilot.Metadata_Cell_type == "U2OS"], lf),
+    )
     c2["pilot_line_cosine_same_features"] = pil_lf.cosine.reindex(c2.index)
     c2["pilot_line_p"] = pil_lf.p_empirical.reindex(c2.index)
     # pilot A549 vs LINCS A549: same line, different laboratory and year, named features
-    pa = cc.cross_context(*consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf), lincs_ids, lincs_cons)
+    pa = cc.cross_context(
+        *consensus(pilot[pilot.Metadata_Cell_type == "A549"], lf), lincs_ids, lincs_cons
+    )
     c2["pilotA549_vs_LINCS_A549_cosine"] = pa.cosine.reindex(c2.index)
     c2["pilotA549_vs_LINCS_A549_p"] = pa.p_empirical.reindex(c2.index)
     c2["pert_iname"] = tab.pert_iname.reindex(c2.index)
     c2.to_csv(TABLES / "stage_c_C2_jump_vs_lincs_direct.csv")
-    for name, col in (("C2_direct_cosine_median", "cosine"), ("C2_direct_fraction_p<0.05", "p_empirical"), ("C2_rsa_fraction_p<0.05", "rsa_p"), ("C2_pilot_line_cosine_same_features_median", "pilot_line_cosine_same_features"), ("C2_pilot_line_fraction_p<0.05", "pilot_line_p"), ("C2_pilotA549_vs_LINCS_A549_cosine_median", "pilotA549_vs_LINCS_A549_cosine"), ("C2_pilotA549_vs_LINCS_A549_fraction_p<0.05", "pilotA549_vs_LINCS_A549_p")):
+    for name, col in (
+        ("C2_direct_cosine_median", "cosine"),
+        ("C2_direct_fraction_p<0.05", "p_empirical"),
+        ("C2_rsa_fraction_p<0.05", "rsa_p"),
+        ("C2_pilot_line_cosine_same_features_median", "pilot_line_cosine_same_features"),
+        ("C2_pilot_line_fraction_p<0.05", "pilot_line_p"),
+        ("C2_pilotA549_vs_LINCS_A549_cosine_median", "pilotA549_vs_LINCS_A549_cosine"),
+        ("C2_pilotA549_vs_LINCS_A549_fraction_p<0.05", "pilotA549_vs_LINCS_A549_p"),
+    ):
         v = (c2[col] < 0.05).astype(float) if "fraction" in name else c2[col]
-        summary.append({"statistic": name, "value": float(v.mean() if "fraction" in name else v.median()), "n": int(c2[col].notna().sum())})
+        summary.append(
+            {
+                "statistic": name,
+                "value": float(v.mean() if "fraction" in name else v.median()),
+                "n": int(c2[col].notna().sum()),
+            }
+        )
     rs = cc.retrieval_summary(c2.rank_a_to_b.to_numpy(), int(c2.n_candidates.iloc[0]))
     summary.append({"statistic": "C2_direct_retrieval_top10", "value": rs["top10"], "n": len(c2)})
-    summary.append({"statistic": "C2_direct_retrieval_chance_top10", "value": 10 / int(c2.n_candidates.iloc[0]), "n": len(c2)})
+    summary.append(
+        {
+            "statistic": "C2_direct_retrieval_chance_top10",
+            "value": 10 / int(c2.n_candidates.iloc[0]),
+            "n": len(c2),
+        }
+    )
 
     summ = pd.DataFrame(summary)
     summ.to_csv(TABLES / "stage_c_site_line_summary.csv", index=False)
     pd.set_option("display.width", 200)
     print(summ.round(3).to_string(index=False))
-    pd.concat(per, ignore_index=True).to_csv(TABLES / "stage_c_site_line_all_pairs.csv", index=False)
+    pd.concat(per, ignore_index=True).to_csv(
+        TABLES / "stage_c_site_line_all_pairs.csv", index=False
+    )
 
     # ---------- figures ----------
     plt.rcParams.update({"figure.dpi": 150, "font.size": 9})
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     cols = ["S_site", "S_line", "S_lab_pilot", "S_site_x_line"]
-    labels = ["same line,\nother lab (JUMP sources)", "same lab,\nother line (pilot)", "same line, other lab\nand year (pilot vs JUMP)", "other lab, other line,\nother year"]
+    labels = [
+        "same line,\nother lab (JUMP sources)",
+        "same lab,\nother line (pilot)",
+        "same line, other lab\nand year (pilot vs JUMP)",
+        "other lab, other line,\nother year",
+    ]
     ax = axes[0]
     ax.boxplot([tab[c].dropna() for c in cols], tick_labels=labels, showfliers=False)
     rng = np.random.default_rng(SEED)

@@ -33,7 +33,10 @@ def main() -> None:
     comp = pd.read_csv(RAW / "metadata" / "compound.csv")
     jcp_to_ik = comp.set_index("Metadata_JCP2022").Metadata_InChIKey.str[:14]
     pilot_feats = [
-        c for c in pq.ParquetFile(ROOT / "data" / "processed" / "pilot_wells_compound.parquet").schema_arrow.names
+        c
+        for c in pq.ParquetFile(
+            ROOT / "data" / "processed" / "pilot_wells_compound.parquet"
+        ).schema_arrow.names
         if not c.startswith("Metadata_")
     ]
 
@@ -43,7 +46,9 @@ def main() -> None:
         path = RAW / "target2_plates" / r.source / f"{r.plate}.parquet"
         df = pd.read_parquet(path)
         feats = [c for c in df.columns if c in set(pilot_feats)]
-        meta = well[(well.Metadata_Source == r.source) & (well.Metadata_Plate == r.plate)][["Metadata_Well", "Metadata_JCP2022"]]
+        meta = well[(well.Metadata_Source == r.source) & (well.Metadata_Plate == r.plate)][
+            ["Metadata_Well", "Metadata_JCP2022"]
+        ]
         df = df.merge(meta, on="Metadata_Well", how="left")
         dmso = df.Metadata_JCP2022.eq(DMSO_JCP)
         if dmso.sum() < 8:
@@ -64,7 +69,11 @@ def main() -> None:
         out.insert(5, "Metadata_ik14", df.Metadata_JCP2022.map(jcp_to_ik).to_numpy())
         out.insert(6, "Metadata_is_negcon", dmso.to_numpy())
         if "Cells_Number_Object_Number" in df:
-            out.insert(7, "Metadata_cell_count_proxy", df.Cells_Number_Object_Number.mul(2).sub(1).to_numpy())
+            out.insert(
+                7,
+                "Metadata_cell_count_proxy",
+                df.Cells_Number_Object_Number.mul(2).sub(1).to_numpy(),
+            )
         frames.append(out)
         feat_sets.append(set(np.array(feats)[ok]))
     panel = pd.concat(frames, ignore_index=True)

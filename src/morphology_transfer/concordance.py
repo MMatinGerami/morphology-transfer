@@ -106,9 +106,9 @@ def replicate_ceiling(
         (g, float(np.median([c for c, _ in v])), float(np.median([p for _, p in v])), len(v))
         for g, v in records.items()
     ]
-    return pd.DataFrame(rows, columns=["group", "ceiling_cosine", "ceiling_pearson", "n_splits"]).set_index(
-        "group"
-    )
+    return pd.DataFrame(
+        rows, columns=["group", "ceiling_cosine", "ceiling_pearson", "n_splits"]
+    ).set_index("group")
 
 
 def cross_context(
@@ -157,7 +157,9 @@ def retrieval_summary(ranks: np.ndarray, n_candidates: int) -> dict[str, float]:
     }
 
 
-def noise_corrected(cos: np.ndarray, ceil_a: np.ndarray, ceil_b: np.ndarray, floor: float = 0.05) -> np.ndarray:
+def noise_corrected(
+    cos: np.ndarray, ceil_a: np.ndarray, ceil_b: np.ndarray, floor: float = 0.05
+) -> np.ndarray:
     """Divide observed cross-context cosine by the geometric mean of the two replicate ceilings.
 
     Ceilings below `floor` make the ratio meaningless; those items return NaN. Ratios are clipped to [-1, 1.5]
@@ -205,12 +207,12 @@ def activity_map(
             aps = []
             for qi in range(len(idx)):
                 s = sims[qi].copy()
-                l = lab.copy()
+                lab_c = lab.copy()
                 # drop the query itself (it is candidate position qi)
                 s = np.delete(s, qi)
-                l = np.delete(l, qi)
+                lab_c = np.delete(lab_c, qi)
                 order = np.argsort(-s, kind="stable")
-                hits = l[order]
+                hits = lab_c[order]
                 if hits.sum() == 0:
                     continue
                 prec = np.cumsum(hits) / np.arange(1, len(hits) + 1)
@@ -252,7 +254,11 @@ def bootstrap_ci(
         pick = rng.choice(uniq, size=len(uniq), replace=True)
         idx = np.concatenate([members[b] for b in pick])
         boots[k] = stat(values[idx])
-    return float(stat(values)), float(np.nanpercentile(boots, 2.5)), float(np.nanpercentile(boots, 97.5))
+    return (
+        float(stat(values)),
+        float(np.nanpercentile(boots, 2.5)),
+        float(np.nanpercentile(boots, 97.5)),
+    )
 
 
 def murcko_scaffolds(smiles: pd.Series) -> pd.Series:

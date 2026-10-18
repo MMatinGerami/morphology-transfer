@@ -40,9 +40,19 @@ def main() -> None:
         url = f"{BUCKET}/{r.Metadata_Source}/workspace/profiles/{r.Metadata_Batch}/{r.Metadata_Plate}/{r.Metadata_Plate}.parquet"
         dest = RAW / r.Metadata_Source / f"{r.Metadata_Plate}.parquet"
         ok = fetch(url, dest)
-        rows.append((r.Metadata_Source, r.Metadata_Batch, r.Metadata_Plate, ok, dest.stat().st_size if ok else 0))
+        rows.append(
+            (
+                r.Metadata_Source,
+                r.Metadata_Batch,
+                r.Metadata_Plate,
+                ok,
+                dest.stat().st_size if ok else 0,
+            )
+        )
         print(f"{'ok  ' if ok else 'FAIL'} {r.Metadata_Source} {r.Metadata_Plate}")
-    pd.DataFrame(rows, columns=["source", "batch", "plate", "ok", "bytes"]).to_csv(RAW / "manifest.csv", index=False)
+    pd.DataFrame(rows, columns=["source", "batch", "plate", "ok", "bytes"]).to_csv(
+        RAW / "manifest.csv", index=False
+    )
     print(f"{sum(r[3] for r in rows)} of {len(rows)} plates downloaded")
 
 

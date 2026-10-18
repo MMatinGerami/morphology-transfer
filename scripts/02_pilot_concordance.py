@@ -111,7 +111,12 @@ def main() -> None:
     for ptype, times in TIMES.items():
         df, feats = load(ptype)
         if ptype == "compound":
-            smi = df[df.pert_id.notna()].drop_duplicates("pert_id").set_index("pert_id").Metadata_smiles
+            smi = (
+                df[df.pert_id.notna()]
+                .drop_duplicates("pert_id")
+                .set_index("pert_id")
+                .Metadata_smiles
+            )
             scaffold_blocks = cc.murcko_scaffolds(smi).to_dict()
         for line in LINES:
             for t in times:
@@ -176,16 +181,18 @@ def main() -> None:
             res["perturbation_type"] = ptype
             res["time_h"] = t
             res["comparison"] = "A549_vs_U2OS"
-            res["scaffold"] = (
-                res.index.map(scaffold_blocks) if ptype == "compound" else res.index
-            )
+            res["scaffold"] = res.index.map(scaffold_blocks) if ptype == "compound" else res.index
             per_rows.append(res.reset_index())
 
             both_active = res.active_A549.fillna(False) & res.active_U2OS.fillna(False)
             blocks = res.scaffold.to_numpy()
 
             def add(stat_name, vals, mask=None, extra=None):
-                v = vals.to_numpy(dtype=float) if hasattr(vals, "to_numpy") else np.asarray(vals, float)
+                v = (
+                    vals.to_numpy(dtype=float)
+                    if hasattr(vals, "to_numpy")
+                    else np.asarray(vals, float)
+                )
                 b = blocks
                 if mask is not None:
                     v, b = v[mask], b[mask]
@@ -216,9 +223,16 @@ def main() -> None:
             )
             add("null_cosine_mean_median", res.null_mean)
             add("specific_cross_line_cosine_median", res.cosine_specific)
-            add("specific_cross_line_cosine_median_both_active", res.cosine_specific, both_active.to_numpy())
+            add(
+                "specific_cross_line_cosine_median_both_active",
+                res.cosine_specific,
+                both_active.to_numpy(),
+            )
             add("specific_null_cosine_mean_median", res.null_mean_specific)
-            add("specific_cross_line_cosine_noise_corrected_median", res.cosine_specific_noise_corrected)
+            add(
+                "specific_cross_line_cosine_noise_corrected_median",
+                res.cosine_specific_noise_corrected,
+            )
             add(
                 "specific_cross_line_cosine_noise_corrected_median_both_active",
                 res.cosine_specific_noise_corrected,
@@ -230,7 +244,10 @@ def main() -> None:
                 (res.p_empirical_specific < 0.05).astype(float),
                 both_active.to_numpy(),
             )
-            for direction, col in (("A549_to_U2OS", "rank_a_to_b_specific"), ("U2OS_to_A549", "rank_b_to_a_specific")):
+            for direction, col in (
+                ("A549_to_U2OS", "rank_a_to_b_specific"),
+                ("U2OS_to_A549", "rank_b_to_a_specific"),
+            ):
                 rs = cc.retrieval_summary(res[col].to_numpy(), int(res.n_candidates.iloc[0]))
                 for k, v in rs.items():
                     summary.append(
@@ -255,17 +272,27 @@ def main() -> None:
                 )
             add("fraction_p<0.05", (res.p_empirical < 0.05).astype(float))
             add(
-                "fraction_p<0.05_both_active", (res.p_empirical < 0.05).astype(float), both_active.to_numpy()
+                "fraction_p<0.05_both_active",
+                (res.p_empirical < 0.05).astype(float),
+                both_active.to_numpy(),
             )
             # count-matched subset (Q6)
             cm = (
-                res.rel_count_A549.between(*COUNT_WINDOW) & res.rel_count_U2OS.between(*COUNT_WINDOW)
+                res.rel_count_A549.between(*COUNT_WINDOW)
+                & res.rel_count_U2OS.between(*COUNT_WINDOW)
             ).to_numpy()
-            add("cross_line_cosine_noise_corrected_median_count_matched", res.cosine_noise_corrected, cm)
+            add(
+                "cross_line_cosine_noise_corrected_median_count_matched",
+                res.cosine_noise_corrected,
+                cm,
+            )
             add("cross_line_cosine_median_count_matched", res.cosine, cm)
             add("fraction_p<0.05_count_matched", (res.p_empirical < 0.05).astype(float), cm)
 
-            for direction, col in (("A549_to_U2OS", "rank_a_to_b"), ("U2OS_to_A549", "rank_b_to_a")):
+            for direction, col in (
+                ("A549_to_U2OS", "rank_a_to_b"),
+                ("U2OS_to_A549", "rank_b_to_a"),
+            ):
                 rs = cc.retrieval_summary(res[col].to_numpy(), int(res.n_candidates.iloc[0]))
                 for k, v in rs.items():
                     summary.append(
@@ -282,9 +309,7 @@ def main() -> None:
             rho = spearmanr(res.mAP_A549[ok], res.mAP_U2OS[ok]).statistic
             rho_norm = spearmanr(res.norm_A549[ok], res.norm_U2OS[ok]).statistic
             n_act_a = int(res.active_A549.fillna(False).sum())
-            frac_shared = (
-                float(both_active.sum() / n_act_a) if n_act_a else np.nan
-            )
+            frac_shared = float(both_active.sum() / n_act_a) if n_act_a else np.nan
             rho_count = spearmanr(
                 res.rel_count_A549[ok].fillna(1), res.rel_count_U2OS[ok].fillna(1)
             ).statistic
@@ -318,7 +343,11 @@ def main() -> None:
 
         # A2(iii): anomaly-matched sensitivity, compounds 48 h, U2OS anomaly-free plates only
         if ptype == "compound":
-            sub = df[(df.Metadata_Cell_type == "U2OS") & (df.Metadata_Time == 48) & (df.Metadata_Anomaly == "none")]
+            sub = df[
+                (df.Metadata_Cell_type == "U2OS")
+                & (df.Metadata_Time == 48)
+                & (df.Metadata_Anomaly == "none")
+            ]
             trt = sub[sub.pert_id.notna()]
             ids_u, cons_u = cc.consensus(trt[feats].to_numpy(), trt.pert_id.to_numpy())
             a = contexts[("compound", "A549", 48)]
@@ -332,7 +361,13 @@ def main() -> None:
                 ("anomaly_free_n_U2OS_plates", float(sub.Metadata_Plate.nunique())),
             ):
                 summary.append(
-                    {"perturbation_type": ptype, "context": "A549_vs_U2OS_48h", "statistic": name, "value": val, "n": len(sens)}
+                    {
+                        "perturbation_type": ptype,
+                        "context": "A549_vs_U2OS_48h",
+                        "statistic": name,
+                        "value": val,
+                        "n": len(sens),
+                    }
                 )
 
         # Q7 time effect within each line
@@ -348,7 +383,11 @@ def main() -> None:
             rt["perturbation_type"] = ptype
             rt["time_h"] = np.nan
             rt["comparison"] = f"{line}_{t1}h_vs_{t2}h"
-            blocks = rt.index.map(scaffold_blocks).to_numpy() if ptype == "compound" else rt.index.to_numpy()
+            blocks = (
+                rt.index.map(scaffold_blocks).to_numpy()
+                if ptype == "compound"
+                else rt.index.to_numpy()
+            )
             for name, vals in (
                 ("cross_time_cosine_median", rt.cosine),
                 ("cross_time_cosine_noise_corrected_median", rt.cosine_noise_corrected),
@@ -377,7 +416,9 @@ def main() -> None:
 
     # ---------------- pre-registered decision rules ----------------
     def get(ptype, context, stat):
-        row = summ[(summ.perturbation_type == ptype) & (summ.context == context) & (summ.statistic == stat)]
+        row = summ[
+            (summ.perturbation_type == ptype) & (summ.context == context) & (summ.statistic == stat)
+        ]
         return float(row.value.iloc[0]) if len(row) else np.nan
 
     hyp = []
@@ -385,22 +426,56 @@ def main() -> None:
         for t in (t1, t2):
             ctx = f"A549_vs_U2OS_{t}h"
             frac = get(ptype, ctx, "fraction_p<0.05_both_active")
-            hyp.append((ptype, t, "H1 majority of both-active perturbations p<0.05", frac, frac > 0.5))
+            hyp.append(
+                (ptype, t, "H1 majority of both-active perturbations p<0.05", frac, frac > 0.5)
+            )
             rho = get(ptype, ctx, "activity_spearman_mAP")
             ncc = get(ptype, ctx, "cross_line_cosine_noise_corrected_median")
-            hyp.append((ptype, t, "H2 activity spearman > noise-corrected cosine median", rho - ncc, rho > ncc))
+            hyp.append(
+                (
+                    ptype,
+                    t,
+                    "H2 activity spearman > noise-corrected cosine median",
+                    rho - ncc,
+                    rho > ncc,
+                )
+            )
             cm = get(ptype, ctx, "cross_line_cosine_noise_corrected_median_count_matched")
             null = get(ptype, ctx, "null_cosine_mean_median")
-            hyp.append((ptype, t, "H0 count-matched noise-corrected cosine above null", cm - null, cm > null))
+            hyp.append(
+                (
+                    ptype,
+                    t,
+                    "H0 count-matched noise-corrected cosine above null",
+                    cm - null,
+                    cm > null,
+                )
+            )
         # H4: time effect vs line effect, compared at the first time point's line contrast
         for line in LINES:
             ct = get(ptype, f"{line}_{t1}h_vs_{t2}h", "cross_time_cosine_median")
             cl = get(ptype, f"A549_vs_U2OS_{t1}h", "cross_line_cosine_median")
             cl2 = get(ptype, f"A549_vs_U2OS_{t2}h", "cross_line_cosine_median")
-            hyp.append((ptype, np.nan, f"H4 time effect ({line}) smaller than line effect: cos_time > max(cos_line)", ct - max(cl, cl2), ct > max(cl, cl2)))
+            hyp.append(
+                (
+                    ptype,
+                    np.nan,
+                    f"H4 time effect ({line}) smaller than line effect: cos_time > max(cos_line)",
+                    ct - max(cl, cl2),
+                    ct > max(cl, cl2),
+                )
+            )
     # H3 compounds > crispr at the matched "long" time point (48 h vs 144 h) on noise-corrected cosine
-    comp = per[(per.perturbation_type == "compound") & (per.comparison == "A549_vs_U2OS") & (per.time_h == 48)]
-    cri = per[(per.perturbation_type == "crispr") & (per.comparison == "A549_vs_U2OS") & (per.time_h == 144)]
+    comp = per[
+        (per.perturbation_type == "compound")
+        & (per.comparison == "A549_vs_U2OS")
+        & (per.time_h == 48)
+    ]
+    cri = per[
+        (per.perturbation_type == "crispr")
+        & (per.comparison == "A549_vs_U2OS")
+        & (per.time_h == 144)
+    ]
     rng = np.random.default_rng(SEED)
     a = comp.cosine_noise_corrected.dropna().to_numpy()
     b = cri.cosine_noise_corrected.dropna().to_numpy()
@@ -408,8 +483,18 @@ def main() -> None:
         np.median(rng.choice(a, len(a))) - np.median(rng.choice(b, len(b))) for _ in range(n_boot)
     ]
     lo, hi = np.percentile(diffs, [2.5, 97.5])
-    hyp.append(("compound_vs_crispr", np.nan, "H3 compounds transfer more than CRISPR (median diff, 95% CI excludes 0)", float(np.median(a) - np.median(b)), bool(lo > 0 or hi < 0)))
-    hyp_df = pd.DataFrame(hyp, columns=["perturbation_type", "time_h", "rule", "value", "supported"])
+    hyp.append(
+        (
+            "compound_vs_crispr",
+            np.nan,
+            "H3 compounds transfer more than CRISPR (median diff, 95% CI excludes 0)",
+            float(np.median(a) - np.median(b)),
+            bool(lo > 0 or hi < 0),
+        )
+    )
+    hyp_df = pd.DataFrame(
+        hyp, columns=["perturbation_type", "time_h", "rule", "value", "supported"]
+    )
     hyp_df.to_csv(TABLES / "pilot_hypotheses.csv", index=False)
     print(hyp_df.to_string())
 
@@ -423,7 +508,13 @@ def main() -> None:
         ax = axes[0, j]
         for t, color in zip(TIMES[ptype], ("tab:blue", "tab:orange"), strict=True):
             dt = d[d.time_h == t]
-            ax.hist(dt.null_mean, bins=30, alpha=0.3, color="grey", label="null (mismatched)" if t == TIMES[ptype][0] else None)
+            ax.hist(
+                dt.null_mean,
+                bins=30,
+                alpha=0.3,
+                color="grey",
+                label="null (mismatched)" if t == TIMES[ptype][0] else None,
+            )
             ax.hist(dt.cosine, bins=30, alpha=0.6, color=color, label=f"matched, {t} h")
         ax.set_title(f"{ptype}: A549 vs U2OS, raw cosine")
         ax.set_xlabel("cosine similarity")
@@ -431,7 +522,9 @@ def main() -> None:
         ax = axes[1, j]
         for t, color in zip(TIMES[ptype], ("tab:blue", "tab:orange"), strict=True):
             dt = d[d.time_h == t]
-            ax.hist(dt.cosine_noise_corrected.dropna(), bins=30, alpha=0.6, color=color, label=f"{t} h")
+            ax.hist(
+                dt.cosine_noise_corrected.dropna(), bins=30, alpha=0.6, color=color, label=f"{t} h"
+            )
         ax.axvline(1.0, color="k", ls="--", lw=0.8)
         ax.set_title("noise-corrected (1 = replicate ceiling)")
         ax.set_xlabel("cosine / replicate ceiling")
@@ -446,9 +539,15 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(5, 4))
     for ptype in TIMES:
         for t in TIMES[ptype]:
-            d = per[(per.perturbation_type == ptype) & (per.comparison == "A549_vs_U2OS") & (per.time_h == t)]
+            d = per[
+                (per.perturbation_type == ptype)
+                & (per.comparison == "A549_vs_U2OS")
+                & (per.time_h == t)
+            ]
             ks = np.arange(1, 51)
-            ax.plot(ks, [(d.rank_a_to_b <= k).mean() for k in ks], label=f"{ptype} {t} h (n={len(d)})")
+            ax.plot(
+                ks, [(d.rank_a_to_b <= k).mean() for k in ks], label=f"{ptype} {t} h (n={len(d)})"
+            )
     n = per[per.comparison == "A549_vs_U2OS"].groupby(["perturbation_type", "time_h"]).size().min()
     ax.plot(ks, ks / n, color="grey", ls="--", label="chance (smallest set)")
     ax.set_xlabel("k")
@@ -463,8 +562,14 @@ def main() -> None:
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6))
     for ax, ptype in zip(axes, TIMES, strict=True):
         t = TIMES[ptype][1]
-        d = per[(per.perturbation_type == ptype) & (per.comparison == "A549_vs_U2OS") & (per.time_h == t)]
-        sc = ax.scatter(d.mAP_A549, d.mAP_U2OS, c=d.cosine, cmap="coolwarm", vmin=-0.5, vmax=0.5, s=12)
+        d = per[
+            (per.perturbation_type == ptype)
+            & (per.comparison == "A549_vs_U2OS")
+            & (per.time_h == t)
+        ]
+        sc = ax.scatter(
+            d.mAP_A549, d.mAP_U2OS, c=d.cosine, cmap="coolwarm", vmin=-0.5, vmax=0.5, s=12
+        )
         ax.set_xlabel("activity mAP in A549")
         ax.set_ylabel("activity mAP in U2OS")
         ax.set_title(f"{ptype}, {t} h")
@@ -476,7 +581,11 @@ def main() -> None:
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6))
     for ax, ptype in zip(axes, TIMES, strict=True):
         t = TIMES[ptype][1]
-        d = per[(per.perturbation_type == ptype) & (per.comparison == "A549_vs_U2OS") & (per.time_h == t)]
+        d = per[
+            (per.perturbation_type == ptype)
+            & (per.comparison == "A549_vs_U2OS")
+            & (per.time_h == t)
+        ]
         dev = ((d.rel_count_A549 - 1).abs() + (d.rel_count_U2OS - 1).abs()) / 2
         ax.scatter(dev, d.cosine, s=12, alpha=0.7)
         ax.set_xlabel("mean |relative cell count - 1| (proxy)")
@@ -491,7 +600,13 @@ def main() -> None:
     rows = summ[summ.statistic.isin(["cross_line_cosine_median", "cross_time_cosine_median"])]
     labels = rows.perturbation_type + " | " + rows.context
     y = np.arange(len(rows))
-    ax.errorbar(rows.value, y, xerr=[rows.value - rows.ci_low, rows.ci_high - rows.value], fmt="o", capsize=2)
+    ax.errorbar(
+        rows.value,
+        y,
+        xerr=[rows.value - rows.ci_low, rows.ci_high - rows.value],
+        fmt="o",
+        capsize=2,
+    )
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=7)
     ax.set_xlabel("median cosine of matched perturbations (95% bootstrap CI)")
@@ -502,7 +617,9 @@ def main() -> None:
     plt.close(fig)
 
     with open(TABLES / "pilot_run_info.json", "w") as f:
-        json.dump({"seed": SEED, "n_perm": n_perm, "n_boot": n_boot, "count_window": COUNT_WINDOW}, f)
+        json.dump(
+            {"seed": SEED, "n_perm": n_perm, "n_boot": n_boot, "count_window": COUNT_WINDOW}, f
+        )
     print("done")
 
 

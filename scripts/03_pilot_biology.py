@@ -41,13 +41,31 @@ CLASS_RULES = [
     ("mitotic / cell-cycle kinase", r"^(AURK|PLK|CDK|CDC25|BUB|TTK|KIF11|NEK)"),
     ("PI3K / mTOR / AKT", r"^(PIK3|MTOR|AKT|PDPK1|RPS6K)"),
     ("MAPK pathway", r"^(MAP2K|MAPK|RAF1|BRAF|ARAF|KRAS|NRAS|HRAS)"),
-    ("receptor tyrosine kinase", r"^(EGFR|ERBB|KDR|FLT|PDGFR|KIT|MET|RET|FGFR|IGF1R|INSR|ALK|AXL|TEK|NTRK|CSF1R)"),
-    ("other kinase", r"^(SRC|ABL|LCK|LYN|HCK|FYN|YES1|JAK|SYK|BTK|ROCK|PRKC|PRKA|CAMK|GSK3|CSNK|RIPK|IKBK|CHUK|TBK|LRRK|PIM|DYRK|CLK|MAP3K|MAP4K|STK|PAK|LIMK|MARK|SGK|TGFBR|BMPR|ACVR|ITK|TXK|EPH|DDR|PTK|TNK|FER|FES|MST|LATS|ULK|MELK|NUAK|PKN|TLK|HIPK|TAOK|SIK|TNIK|MINK|MLK|ILK)"),
-    ("GPCR", r"^(ADRA|ADRB|DRD|HTR[1-7]|CHRM|HRH|OPR|CNR|AGTR|EDNR|ADORA|P2RY|S1PR|LPAR|PTGER|PTGFR|TBXA2R|GPR|MC[1-5]R|NPY|SSTR|TACR|OXTR|AVPR|BDKRB|CCKBR|GRM|GABBR|CXCR|CCR|HCRTR|MTNR|FFAR|NTSR|PTH1R|GLP|GCGR|CALCR|VIPR|CRHR|F2R|PTAFR|LTB4R|CYSLTR|TAAR|HCAR|CHRM|ADCYAP|GHSR|MLNR|PROKR|KISS1R|QRFPR|NMUR|TRHR|GNRHR|LHCGR|FSHR|TSHR|PRLHR|MCHR|RXFP|OPRL|GALR|NPBWR|NPFFR|NPSR|UTS2R|APLNR|GPER|SUCNR|OXGR|FPR|C3AR|C5AR|CMKLR|GPBAR|LGR)"),
-    ("ion channel", r"^(KCN|CACN|SCN|TRP|GABR|GRI[ANK]|CHRN|GLR|HTR3|ASIC|P2RX|RYR|ITPR|CLCN|CNG|HCN|PIEZO|ANO|BEST|ORAI|TPCN|CFTR)"),
-    ("nuclear receptor", r"^(NR[0-9]|ESR|AR$|PGR|RAR|RXR|PPAR|VDR|THR[AB]|GR$|MR$|ROR|LXR|FXR|HNF4)"),
+    (
+        "receptor tyrosine kinase",
+        r"^(EGFR|ERBB|KDR|FLT|PDGFR|KIT|MET|RET|FGFR|IGF1R|INSR|ALK|AXL|TEK|NTRK|CSF1R)",
+    ),
+    (
+        "other kinase",
+        r"^(SRC|ABL|LCK|LYN|HCK|FYN|YES1|JAK|SYK|BTK|ROCK|PRKC|PRKA|CAMK|GSK3|CSNK|RIPK|IKBK|CHUK|TBK|LRRK|PIM|DYRK|CLK|MAP3K|MAP4K|STK|PAK|LIMK|MARK|SGK|TGFBR|BMPR|ACVR|ITK|TXK|EPH|DDR|PTK|TNK|FER|FES|MST|LATS|ULK|MELK|NUAK|PKN|TLK|HIPK|TAOK|SIK|TNIK|MINK|MLK|ILK)",
+    ),
+    (
+        "GPCR",
+        r"^(ADRA|ADRB|DRD|HTR[1-7]|CHRM|HRH|OPR|CNR|AGTR|EDNR|ADORA|P2RY|S1PR|LPAR|PTGER|PTGFR|TBXA2R|GPR|MC[1-5]R|NPY|SSTR|TACR|OXTR|AVPR|BDKRB|CCKBR|GRM|GABBR|CXCR|CCR|HCRTR|MTNR|FFAR|NTSR|PTH1R|GLP|GCGR|CALCR|VIPR|CRHR|F2R|PTAFR|LTB4R|CYSLTR|TAAR|HCAR|CHRM|ADCYAP|GHSR|MLNR|PROKR|KISS1R|QRFPR|NMUR|TRHR|GNRHR|LHCGR|FSHR|TSHR|PRLHR|MCHR|RXFP|OPRL|GALR|NPBWR|NPFFR|NPSR|UTS2R|APLNR|GPER|SUCNR|OXGR|FPR|C3AR|C5AR|CMKLR|GPBAR|LGR)",
+    ),
+    (
+        "ion channel",
+        r"^(KCN|CACN|SCN|TRP|GABR|GRI[ANK]|CHRN|GLR|HTR3|ASIC|P2RX|RYR|ITPR|CLCN|CNG|HCN|PIEZO|ANO|BEST|ORAI|TPCN|CFTR)",
+    ),
+    (
+        "nuclear receptor",
+        r"^(NR[0-9]|ESR|AR$|PGR|RAR|RXR|PPAR|VDR|THR[AB]|GR$|MR$|ROR|LXR|FXR|HNF4)",
+    ),
     ("transporter", r"^(SLC|ATP[0-9]|ABC)"),
-    ("epigenetic (non-HDAC)", r"^(BRD|EZH|DNMT|KDM|KMT|EHMT|PRMT|SETD|DOT1L|CREBBP|EP300|HAT|SIRT|LSD|BAZ|SMARC)"),
+    (
+        "epigenetic (non-HDAC)",
+        r"^(BRD|EZH|DNMT|KDM|KMT|EHMT|PRMT|SETD|DOT1L|CREBBP|EP300|HAT|SIRT|LSD|BAZ|SMARC)",
+    ),
     ("enzyme / other", r".*"),
 ]
 
@@ -90,12 +108,18 @@ def target_expression(target_list: str, hpa: pd.DataFrame) -> tuple[float, float
     return float(sub["A549"].max()), float(sub["U2OS"].max()), len(genes)
 
 
-def group_compare(df: pd.DataFrame, group_col: str, value_col: str, blocks_col: str, label: str) -> dict:
+def group_compare(
+    df: pd.DataFrame, group_col: str, value_col: str, blocks_col: str, label: str
+) -> dict:
     a = df[df[group_col]]
     b = df[~df[group_col]]
     stat = np.nanmean if value_col.startswith("significant") else np.nanmedian
-    est_a, lo_a, hi_a = cc.bootstrap_ci(a[value_col].to_numpy(float), a[blocks_col].to_numpy(), stat=stat, seed=SEED)
-    est_b, lo_b, hi_b = cc.bootstrap_ci(b[value_col].to_numpy(float), b[blocks_col].to_numpy(), stat=stat, seed=SEED)
+    est_a, lo_a, hi_a = cc.bootstrap_ci(
+        a[value_col].to_numpy(float), a[blocks_col].to_numpy(), stat=stat, seed=SEED
+    )
+    est_b, lo_b, hi_b = cc.bootstrap_ci(
+        b[value_col].to_numpy(float), b[blocks_col].to_numpy(), stat=stat, seed=SEED
+    )
     p = mannwhitneyu(a[value_col].dropna(), b[value_col].dropna(), alternative="two-sided").pvalue
     return {
         "comparison": label,
@@ -116,7 +140,9 @@ def main() -> None:
     print(f"HPA genes: {len(hpa)}; lines: {list(hpa.columns)}")
 
     # ---------- compounds ----------
-    meta = pd.read_csv(RAW / "cpg0000" / "metadata" / "JUMP-Target-1_compound_metadata.tsv", sep="\t")
+    meta = pd.read_csv(
+        RAW / "cpg0000" / "metadata" / "JUMP-Target-1_compound_metadata.tsv", sep="\t"
+    )
     # profiles and metadata differ in the InChIKey stereo layer for some compounds: match on the
     # 14-character connectivity layer
     meta["ik14"] = meta.InChIKey.str[:14]
@@ -134,7 +160,9 @@ def main() -> None:
     comp["target_expressed_both"] = (comp.target_max_nTPM_A549 >= EXPR_THRESHOLD) & (
         comp.target_max_nTPM_U2OS >= EXPR_THRESHOLD
     )
-    comp["min_line_target_nTPM"] = comp[["target_max_nTPM_A549", "target_max_nTPM_U2OS"]].min(axis=1)
+    comp["min_line_target_nTPM"] = comp[["target_max_nTPM_A549", "target_max_nTPM_U2OS"]].min(
+        axis=1
+    )
     comp["significant"] = (comp.p_empirical < 0.05).astype(float)
     comp["rel_count_mean"] = comp[["rel_count_A549", "rel_count_U2OS"]].mean(axis=1)
     comp.to_csv(TABLES / "pilot_biology_compounds.csv", index=False)
@@ -143,11 +171,25 @@ def main() -> None:
     for t in (24, 48):
         d = comp[(comp.time_h == t) & (comp.n_targets_in_hpa > 0)]
         for val in ("cosine", "significant", "cosine_noise_corrected"):
-            r = group_compare(d, "target_expressed_both", val, "scaffold", f"compounds {t} h: target expressed in both lines vs not")
+            r = group_compare(
+                d,
+                "target_expressed_both",
+                val,
+                "scaffold",
+                f"compounds {t} h: target expressed in both lines vs not",
+            )
             rows.append(r)
         ok = d.min_line_target_nTPM.notna()
         rho = spearmanr(np.log1p(d.min_line_target_nTPM[ok]), d.cosine[ok])
-        rows.append({"comparison": f"compounds {t} h: spearman(log1p min-line target nTPM, cross-line cosine)", "value": "cosine", "n_true": int(ok.sum()), "estimate_true": rho.statistic, "mannwhitney_p": rho.pvalue})
+        rows.append(
+            {
+                "comparison": f"compounds {t} h: spearman(log1p min-line target nTPM, cross-line cosine)",
+                "value": "cosine",
+                "n_true": int(ok.sum()),
+                "estimate_true": rho.statistic,
+                "mannwhitney_p": rho.pvalue,
+            }
+        )
     pd.DataFrame(rows).to_csv(TABLES / "pilot_biology_target_expression.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
@@ -158,7 +200,9 @@ def main() -> None:
         for name, g in d.groupby("mechanism_class"):
             if len(g) < 4:
                 continue
-            est, lo, hi = cc.bootstrap_ci(g.cosine.to_numpy(float), g.scaffold.to_numpy(), seed=SEED)
+            est, lo, hi = cc.bootstrap_ci(
+                g.cosine.to_numpy(float), g.scaffold.to_numpy(), seed=SEED
+            )
             cls_rows.append(
                 {
                     "time_h": t,
@@ -170,7 +214,9 @@ def main() -> None:
                     "fraction_p<0.05": g.significant.mean(),
                     "median_noise_corrected": g.cosine_noise_corrected.median(),
                     "median_rel_count": g.rel_count_mean.median(),
-                    "fraction_active_both": (g.active_A549.fillna(False) & g.active_U2OS.fillna(False)).mean(),
+                    "fraction_active_both": (
+                        g.active_A549.fillna(False) & g.active_U2OS.fillna(False)
+                    ).mean(),
                 }
             )
     cls = pd.DataFrame(cls_rows).sort_values(["time_h", "median_cosine"], ascending=[True, False])
@@ -181,7 +227,9 @@ def main() -> None:
     cri = per[(per.perturbation_type == "crispr") & (per.comparison == "A549_vs_U2OS")].copy()
     cri["gene_nTPM_A549"] = cri.group.map(hpa["A549"])
     cri["gene_nTPM_U2OS"] = cri.group.map(hpa["U2OS"])
-    cri["gene_expressed_both"] = (cri.gene_nTPM_A549 >= EXPR_THRESHOLD) & (cri.gene_nTPM_U2OS >= EXPR_THRESHOLD)
+    cri["gene_expressed_both"] = (cri.gene_nTPM_A549 >= EXPR_THRESHOLD) & (
+        cri.gene_nTPM_U2OS >= EXPR_THRESHOLD
+    )
     cri["min_line_nTPM"] = cri[["gene_nTPM_A549", "gene_nTPM_U2OS"]].min(axis=1)
     cri["significant_specific"] = (cri.p_empirical_specific < 0.05).astype(float)
     cri["block"] = cri.group
@@ -190,10 +238,26 @@ def main() -> None:
     for t in (96, 144):
         d = cri[(cri.time_h == t) & cri.gene_nTPM_A549.notna()]
         for val in ("cosine_specific", "significant_specific", "cosine"):
-            rows.append(group_compare(d, "gene_expressed_both", val, "block", f"CRISPR {t} h: gene expressed in both lines vs not"))
+            rows.append(
+                group_compare(
+                    d,
+                    "gene_expressed_both",
+                    val,
+                    "block",
+                    f"CRISPR {t} h: gene expressed in both lines vs not",
+                )
+            )
         ok = d.min_line_nTPM.notna()
         rho = spearmanr(np.log1p(d.min_line_nTPM[ok]), d.cosine_specific[ok])
-        rows.append({"comparison": f"CRISPR {t} h: spearman(log1p min-line gene nTPM, specific cross-line cosine)", "value": "cosine_specific", "n_true": int(ok.sum()), "estimate_true": rho.statistic, "mannwhitney_p": rho.pvalue})
+        rows.append(
+            {
+                "comparison": f"CRISPR {t} h: spearman(log1p min-line gene nTPM, specific cross-line cosine)",
+                "value": "cosine_specific",
+                "n_true": int(ok.sum()),
+                "estimate_true": rho.statistic,
+                "mannwhitney_p": rho.pvalue,
+            }
+        )
     pd.DataFrame(rows).to_csv(TABLES / "pilot_biology_crispr_expression.csv", index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
@@ -203,10 +267,26 @@ def main() -> None:
     order = cls[cls.time_h == 48].mechanism_class.tolist()
     fig, ax = plt.subplots(figsize=(7, 4.5))
     data = [d[d.mechanism_class == c].cosine.dropna().to_numpy() for c in order]
-    ax.boxplot(data, vert=False, tick_labels=[f"{c} (n={len(x)})" for c, x in zip(order, data, strict=True)], showfliers=False)
+    ax.boxplot(
+        data,
+        vert=False,
+        tick_labels=[f"{c} (n={len(x)})" for c, x in zip(order, data, strict=True)],
+        showfliers=False,
+    )
     for i, x in enumerate(data, start=1):
-        ax.scatter(x, np.full(len(x), i) + np.random.default_rng(SEED).uniform(-0.2, 0.2, len(x)), s=8, alpha=0.6)
-    ax.axvline(float(d.null_mean.median()), color="grey", ls="--", lw=0.8, label="mismatched-pair null (median)")
+        ax.scatter(
+            x,
+            np.full(len(x), i) + np.random.default_rng(SEED).uniform(-0.2, 0.2, len(x)),
+            s=8,
+            alpha=0.6,
+        )
+    ax.axvline(
+        float(d.null_mean.median()),
+        color="grey",
+        ls="--",
+        lw=0.8,
+        label="mismatched-pair null (median)",
+    )
     ax.set_xlabel("cross-line cosine, A549 vs U2OS, 48 h")
     ax.set_title("Which mechanisms transfer between cell lines?")
     ax.legend(fontsize=7, loc="lower right")
@@ -217,7 +297,13 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
     for ax, t in zip(axes, (24, 48), strict=True):
         dd = comp[(comp.time_h == t) & (comp.n_targets_in_hpa > 0)]
-        ax.scatter(np.log1p(dd.min_line_target_nTPM), dd.cosine, c=dd.target_expressed_both.map({True: "tab:blue", False: "tab:red"}), s=12, alpha=0.7)
+        ax.scatter(
+            np.log1p(dd.min_line_target_nTPM),
+            dd.cosine,
+            c=dd.target_expressed_both.map({True: "tab:blue", False: "tab:red"}),
+            s=12,
+            alpha=0.7,
+        )
         ax.axvline(np.log1p(EXPR_THRESHOLD), color="grey", ls="--", lw=0.8)
         ax.set_xlabel("log1p(min over lines of max target nTPM)")
         ax.set_ylabel("cross-line cosine")
