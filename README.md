@@ -1,11 +1,126 @@
-# morphology-transfer
+# How much of a cell's morphological response to a perturbation belongs to the perturbation?
 
-Created 2026-10-18 with `newproj python`.
+**Status: Stage A done (18 October 2026), Stage B starting.** Hypotheses and decision rules are
+pre-registered in [`prereg/PREREGISTRATION.md`](prereg/PREREGISTRATION.md); every change made after a
+result was seen is a dated amendment there.
 
-## Setup
-- Python: `uv sync` then `uv run pytest`
+## The question
 
+Image-based profiling (Cell Painting) now exists at atlas scale, but the largest public atlas, JUMP-CP,
+was produced in one osteosarcoma line (U2OS). When a compound or a gene knockout changes the morphology
+of U2OS cells, how much of that change is a property of the perturbation and how much a property of the
+cell? If the perturbation-specific part transfers, the atlas can be ported to other cell models with a
+confidence score; if it does not, every disease-relevant line needs its own screen. Nobody has measured
+the transferable fraction against replicate ceilings, decomposed it by mechanism, or tried to predict it
+in a line never seen perturbed. This repository does that in stages, on public data only.
 
+- **Stage A (this release):** the JUMP pilot (cpg0000), where the same 302 compounds, 160 CRISPR knockouts
+  and 175 ORFs were profiled in A549 and U2OS cells in one laboratory with one protocol. This is the
+  cleanest possible measurement of a cell-line effect.
+- **Stage B (next):** 1,163 compounds shared between JUMP (U2OS) and LINCS Cell Painting (A549, six doses),
+  1,294 compounds and 557 CRISPR genes shared between JUMP and RxRx3-core (HUVEC), 632 compounds in all
+  three lines, and HepG2 from EU-OPENSCREEN. Site effects are separated from line effects with the
+  JUMP-Target-2 plates that every JUMP site ran in U2OS.
+- **Stage C:** prediction of the response in a held-out line with a context-conditioned transport model
+  and conformal uncertainty.
 
-## Layout
-data/raw (immutable, see MANIFEST.md) → scripts/ → data/processed → results/ → reports/ (Quarto)
+## Stage A results (JUMP pilot, A549 vs U2OS)
+
+Unit of analysis is the perturbation; intervals are 95% bootstrap intervals over perturbations, blocked
+by Bemis-Murcko scaffold for compounds. Profiles are the published well-level CellProfiler features,
+robust-standardised to each plate's negative controls. "Null" is the cosine between a perturbation in
+one line and a *different* perturbation in the other line, so each perturbation gets an empirical p-value
+for matching itself across lines. Seed 20261018.
+
+| | Compounds (n = 260) | CRISPR knockouts (n = 130 genes) | ORFs (n = 130) |
+|---|---|---|---|
+| Within-line replicate ceiling (median cosine) | 0.55 to 0.84 | 0.61 to 0.69 | 0.38 to 0.49 |
+| Cross-line cosine, same perturbation (median) | **0.37** (24 h), **0.31** (48 h) | 0.35 (96 h), 0.29 (144 h) | 0.28, 0.17 |
+| Mismatched-pair null (median) | 0.04, 0.02 | 0.15, 0.17 | 0.04, 0.04 |
+| Perturbations matching themselves across lines, p < 0.05 | **53%** (24 h), **45%** (48 h) | 35%, 14% (raw); after removing the context-wide generic response: retrieval improves, see below | 35%, 18% |
+| Retrieval of the U2OS match from the A549 signature, top 10 of all | 50%, 39% (chance 3.8%) | 45%, 23% raw; **63%**, 39% on the specific part (chance 7.7%) | 48%, 27% |
+| Activity transfer: Spearman of signature strength across lines | **0.86, 0.87** | 0.60, 0.51 | 0.61, 0.57 |
+| Active in A549 and also active in U2OS | 86%, 78% | 93%, 93% | 84%, 61% |
+| Count-matched subset (relative cell count within 0.7 to 1.3 in both lines): fraction p < 0.05 | 55%, 39% | 32%, 13% | 35%, 19% |
+| Same perturbation, same line, across time (median cosine) | 0.63 (A549), 0.60 (U2OS) | 0.79 (A549), 0.34 (U2OS) | 0.28, 0.33 |
+
+What this says, in order of confidence:
+
+1. **A compound's morphological signature partly survives the change of cell line, and it is not just
+   cytotoxicity.** Half of the compounds match themselves across lines beyond chance, the activity of a
+   compound (how far it moves cells from controls) transfers with rank correlation 0.86, and the
+   count-matched subset gives the same picture. The time effect inside a line (24 h vs 48 h, cosine 0.6)
+   is smaller than the line effect at matched time (cosine 0.3 to 0.4): cell line is a real axis.
+2. **Knockouts share a large context-wide generic response** (mismatched knockouts within one line have
+   cosine 0.23 to 0.41, against 0.03 to 0.05 for compounds). Raw cross-line concordance of knockouts is
+   therefore inflated by a shared component. After subtracting, for each knockout, the mean signature of all
+   other knockouts in the same context (leave-one-out), 63% of knockouts at 96 h retrieve their own U2OS
+   signature in the top 10 of 130 from A549 (chance 7.7%), with the null centred on zero.
+3. **Which mechanisms transfer** (compounds, 48 h, by annotated targets): tubulin binders (median cosine
+   0.58, 4 of 4 significant), receptor tyrosine kinase inhibitors (0.45, 10 of 12), mitotic and cell-cycle
+   kinase inhibitors (0.38, 5 of 7), other kinase inhibitors (0.37), DNA and topoisomerase agents (0.33),
+   ion-channel ligands (0.30, 11 of 25), GPCR ligands (0.29, 22 of 60), other enzyme inhibitors (0.26).
+   Broad antiproliferative mechanisms transfer best; receptor ligands least. Kinase inhibitors transfer
+   with only mild cell loss (relative count 0.83), so this is not only toxicity.
+4. **Target expression does not explain transfer.** Compounds whose annotated targets are expressed
+   (HPA nTPM >= 1) in both lines do not transfer better than compounds with a target absent from one line
+   (median cosine 0.32 vs 0.29 at 48 h, p = 0.20; 0.39 vs 0.35 at 24 h, p = 0.82). The same holds for
+   knockouts: 77 of the 130 knocked-out genes are not expressed in at least one line, yet their transfer is
+   indistinguishable from the rest (p = 0.3 to 1.0). The conserved part of a knockout signature is
+   therefore not obviously the biology of the target. This is the most interesting open question Stage A
+   leaves.
+5. **ORFs are unreliable in this pilot** (the authors' own replicability is 4 to 37%), and they are
+   reported but not used for any decision.
+
+Pre-registered decision rules: H1 (majority of both-active perturbations match across lines) is supported
+for compounds (60%, 50%) and not for knockouts on the raw analysis (34%, 14%); H2 (activity transfers more
+than direction) supported for compounds; H4 (time effect smaller than line effect) supported for compounds
+and for A549 knockouts; H3 (compounds transfer more than knockouts) not supported on the noise-corrected
+cosine (0.53 vs 0.48); H0 (transfer survives count matching) supported for all types. Full tables:
+`results/tables/pilot_summary.csv`, `pilot_hypotheses.csv`, `pilot_per_perturbation.csv`,
+`pilot_biology_*.csv`.
+
+<p align="center"><img src="results/figures/fig1_cross_line_concordance.png" width="90%"></p>
+
+*Figure 1. Cross-line concordance of the same perturbation (A549 vs U2OS) against the mismatched-pair
+null (grey), raw (top) and divided by the within-line replicate ceiling (bottom).*
+
+<p align="center"><img src="results/figures/fig6_mechanism_classes.png" width="70%"></p>
+
+*Figure 2. Which mechanisms transfer: cross-line cosine at 48 h by annotated target class.*
+
+### Limitations of Stage A
+
+Two cell lines, one laboratory, 260 compounds at one dose. Plate-level dye anomalies recorded by the
+authors (WGA, Phalloidin, Mitotracker) are present on several plates; the anomaly-free sensitivity
+analysis for compounds at 48 h gives a lower but consistent picture (cosine 0.27, 36% significant, with
+two instead of four U2OS plates). Cell count is a proxy derived from object numbers in the aggregated
+profiles, not a direct count. The generic-response decomposition has an artefact for sets with many
+inactive perturbations (inactive items become "minus generic"), so it is used for knockouts only.
+
+## Reproduce
+
+```bash
+uv sync
+uv run scripts/00_download_pilot.py        # 224 files, about 350 MB, CC0
+uv run scripts/01_build_pilot_table.py
+uv run scripts/02_pilot_concordance.py     # about 3 minutes
+uv run scripts/03_pilot_biology.py         # needs data/raw/hpa/rna_celline.tsv (see data/raw/MANIFEST.md)
+uv run pytest
+```
+
+Layout: `src/morphology_transfer/` (library, tested), `scripts/` (numbered, re-runnable), `prereg/`,
+`docs/` (project plan and background), `data/raw` (immutable, manifest), `results/`.
+
+## Data
+
+| Dataset | Cells | Used for | Licence |
+|---|---|---|---|
+| JUMP pilot cpg0000 (Chandrasekaran et al., Nat Methods 2024) | A549, U2OS | Stage A | CC0 |
+| Human Protein Atlas cell-line RNA | A549, U2OS, HUVEC, HepG2, MCF-7 | target expression | CC BY-SA 3.0 |
+| JUMP cpg0016 (Chandrasekaran et al., 2023) | U2OS, 12 sites | Stage B | CC0 |
+| LINCS Cell Painting (Way et al., Cell Systems 2022) | A549, 6 doses | Stage B | CC0 |
+| RxRx3-core (Recursion, 2025) | HUVEC | Stage B | non-commercial |
+| EU-OPENSCREEN bioactives cpg0036 (Wolff et al., 2024) | HepG2, U2OS | Stage B | see source |
+
+Built from 18 October 2026, during my M1 (GENIOMHE-AI, Université Paris-Saclay).
