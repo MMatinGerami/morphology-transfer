@@ -1,0 +1,254 @@
+"""Concordance statistics for perturbation signatures measured in two contexts.
+
+All functions take plain numpy arrays or pandas objects and are independent of file layout, so they can be
+reused for Stage B (LINCS, RxRx3-core, JUMP, EU-OS) without change. Conventions:
+
+- A "profile" is a 1-d feature vector already centred on its plate's negative controls.
+- A "consensus" is the per-perturbation median over wells.
+- Cosine similarity is the primary statistic; Pearson correlation is reported alongside.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+EPS = 1e-12
+
+
+def cosine(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Row-wise cosine similarity between matched rows of a and b (shape n x d each)."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    num = np.einsum("ij,ij->i", a, b)
+    den = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+    return num / np.maximum(den, EPS)
+
+
+def cosine_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """All-pairs cosine similarity, shape (n_a, n_b)."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    an = a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), EPS)
+    bn = b / np.maximum(np.linalg.norm(b, axis=1, keepdims=True), EPS)
+    return an @ bn.T
+
+
+def pearson_rows(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Row-wise Pearson correlation between matched rows."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    a = a - a.mean(axis=1, keepdims=True)
+    b = b - b.mean(axis=1, keepdims=True)
+    return cosine(a, b)
+
+
+def consensus(features: np.ndarray, groups: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Median profile per group. Returns (group_ids sorted, consensus matrix)."""
+    df = pd.DataFrame(features)
+    df["_g"] = groups
+    med = df.groupby("_g").median()
+    return med.index.to_numpy(), med.to_numpy()
+
+
+def replicate_ceiling(
+    features: np.ndarray,
+    groups: np.ndarray,
+    blocks: np.ndarray,
+    n_splits: int = 20,
+    seed: int = 20261018,
+) -> pd.DataFrame:
+    """Within-context replicate ceiling per group.
+
+    For each split, the blocks (plates) are randomly divided into two halves; each group's consensus is
+    computed in each half and the two are compared. Groups present in only one half of a split are
+    skipped for that split. Returns per-group median cosine and Pearson over splits, and the number of
+    splits that contributed.
+    """
+    rng = np.random.default_rng(seed)
+    features = np.asarray(features, dtype=float)
+    groups = np.asarray(groups)
+    blocks = np.asarray(blocks)
+    uniq_blocks = np.unique(blocks)
+    if len(uniq_blocks) < 2:
+        raise ValueError("replicate ceiling needs at least two blocks (plates)")
+    records: dict[object, list[tuple[float, float]]] = {}
+    for _ in range(n_splits):
+        perm = rng.permutation(uniq_blocks)
+        half = set(perm[: len(perm) // 2])
+        mask = np.array([b in half for b in blocks])
+        g1, c1 = consensus(features[mask], groups[mask])
+        g2, c2 = consensus(features[~mask], groups[~mask])
+        common, i1, i2 = np.intersect1d(g1, g2, return_indices=True)
+        cos = cosine(c1[i1], c2[i2])
+        pear = pearson_rows(c1[i1], c2[i2])
+        for g, c, p in zip(common, cos, pear, strict=True):
+            records.setdefault(g, []).append((c, p))
+    rows = [
+        (g, float(np.median([c for c, _ in v])), float(np.median([p for _, p in v])), len(v))
+        for g, v in records.items()
+    ]
+    return pd.DataFrame(rows, columns=["group", "ceiling_cosine", "ceiling_pearson", "n_splits"]).set_index(
+        "group"
+    )
+
+
+def cross_context(
+    ids_a: np.ndarray, cons_a: np.ndarray, ids_b: np.ndarray, cons_b: np.ndarray
+) -> pd.DataFrame:
+    """Matched-pair concordance between two contexts, plus per-item empirical null p-values.
+
+    The null for item i is the set of cosines between i's consensus in A and every other item's
+    consensus in B (mismatched pairs). p = (1 + number of mismatched cosines >= observed) / (1 + n - 1).
+    """
+    common, ia, ib = np.intersect1d(ids_a, ids_b, return_indices=True)
+    a = np.asarray(cons_a)[ia]
+    b = np.asarray(cons_b)[ib]
+    sim = cosine_matrix(a, b)
+    diag = np.diag(sim)
+    n = len(common)
+    off = sim.copy()
+    np.fill_diagonal(off, np.nan)
+    p = (1 + np.nansum(off >= diag[:, None], axis=1)) / n
+    # retrieval ranks in both directions (1 = best)
+    rank_ab = 1 + np.nansum(off > diag[:, None], axis=1)
+    rank_ba = 1 + np.nansum(off > diag[None, :], axis=0)
+    return pd.DataFrame(
+        {
+            "cosine": diag,
+            "pearson": pearson_rows(a, b),
+            "null_mean": np.nanmean(off, axis=1),
+            "p_empirical": p,
+            "rank_a_to_b": rank_ab,
+            "rank_b_to_a": rank_ba,
+            "n_candidates": n,
+        },
+        index=pd.Index(common, name="group"),
+    )
+
+
+def retrieval_summary(ranks: np.ndarray, n_candidates: int) -> dict[str, float]:
+    ranks = np.asarray(ranks, dtype=float)
+    return {
+        "mAP": float(np.mean(1.0 / ranks)),
+        "top1": float(np.mean(ranks <= 1)),
+        "top5": float(np.mean(ranks <= 5)),
+        "top10": float(np.mean(ranks <= 10)),
+        "chance_top1": 1.0 / n_candidates,
+        "chance_mAP": float(np.mean(1.0 / np.arange(1, n_candidates + 1))),
+    }
+
+
+def noise_corrected(cos: np.ndarray, ceil_a: np.ndarray, ceil_b: np.ndarray, floor: float = 0.05) -> np.ndarray:
+    """Divide observed cross-context cosine by the geometric mean of the two replicate ceilings.
+
+    Ceilings below `floor` make the ratio meaningless; those items return NaN. Ratios are clipped to [-1, 1.5]
+    so that a few noisy items cannot dominate summaries (the clip bound is reported).
+    """
+    ca = np.clip(np.asarray(ceil_a, dtype=float), 0, 1)
+    cb = np.clip(np.asarray(ceil_b, dtype=float), 0, 1)
+    denom = np.sqrt(ca * cb)
+    out = np.where(denom >= floor, np.asarray(cos) / np.maximum(denom, EPS), np.nan)
+    return np.clip(out, -1.0, 1.5)
+
+
+def activity_map(
+    features: np.ndarray,
+    groups: np.ndarray,
+    is_negcon: np.ndarray,
+    plates: np.ndarray,
+    n_perm: int = 200,
+    seed: int = 20261018,
+) -> pd.DataFrame:
+    """Phenotypic activity as replicate-retrieval mAP against negative controls (Kalinin et al. 2025 style).
+
+    For each perturbation, every replicate well is a query; the candidates are the other replicates plus the
+    negative-control wells from the same plates; AP of retrieving the replicates by cosine. The mean over
+    queries is the perturbation's mAP. A permutation p-value shuffles which candidate wells are labelled
+    replicates (keeping the count), n_perm times.
+    """
+    rng = np.random.default_rng(seed)
+    features = np.asarray(features, dtype=float)
+    groups = np.asarray(groups)
+    is_negcon = np.asarray(is_negcon, dtype=bool)
+    plates = np.asarray(plates)
+    norm = features / np.maximum(np.linalg.norm(features, axis=1, keepdims=True), EPS)
+    rows = []
+    for g in pd.unique(groups[~is_negcon & pd.notna(groups)]):
+        idx = np.where(groups == g)[0]
+        if len(idx) < 2:
+            continue
+        neg = np.where(is_negcon & np.isin(plates, np.unique(plates[idx])))[0]
+        cand = np.concatenate([idx, neg])
+        labels = np.concatenate([np.ones(len(idx), bool), np.zeros(len(neg), bool)])
+        sims = norm[idx] @ norm[cand].T  # queries x candidates
+
+        def mean_ap(lab: np.ndarray) -> float:
+            aps = []
+            for qi in range(len(idx)):
+                s = sims[qi].copy()
+                l = lab.copy()
+                # drop the query itself (it is candidate position qi)
+                s = np.delete(s, qi)
+                l = np.delete(l, qi)
+                order = np.argsort(-s, kind="stable")
+                hits = l[order]
+                if hits.sum() == 0:
+                    continue
+                prec = np.cumsum(hits) / np.arange(1, len(hits) + 1)
+                aps.append(prec[hits].mean())
+            return float(np.mean(aps)) if aps else np.nan
+
+        observed = mean_ap(labels)
+        null = np.empty(n_perm)
+        for k in range(n_perm):
+            perm_lab = labels.copy()
+            # keep the query positions fixed as "replicates" of themselves is not meaningful under the null,
+            # so permute the labels over all candidates
+            rng.shuffle(perm_lab)
+            null[k] = mean_ap(perm_lab)
+        p = (1 + np.sum(null >= observed)) / (n_perm + 1)
+        rows.append((g, observed, float(np.nanmean(null)), p, len(idx), len(neg)))
+    return pd.DataFrame(
+        rows, columns=["group", "mAP", "null_mAP", "p_perm", "n_replicates", "n_negcon"]
+    ).set_index("group")
+
+
+def bootstrap_ci(
+    values: np.ndarray,
+    blocks: np.ndarray | None = None,
+    stat=np.nanmedian,
+    n_boot: int = 2000,
+    seed: int = 20261018,
+) -> tuple[float, float, float]:
+    """Percentile bootstrap CI of a statistic over items, resampling blocks (e.g. scaffolds) if given."""
+    rng = np.random.default_rng(seed)
+    values = np.asarray(values, dtype=float)
+    if blocks is None:
+        blocks = np.arange(len(values))
+    blocks = np.asarray(blocks)
+    uniq = np.unique(blocks)
+    members = {b: np.where(blocks == b)[0] for b in uniq}
+    boots = np.empty(n_boot)
+    for k in range(n_boot):
+        pick = rng.choice(uniq, size=len(uniq), replace=True)
+        idx = np.concatenate([members[b] for b in pick])
+        boots[k] = stat(values[idx])
+    return float(stat(values)), float(np.nanpercentile(boots, 2.5)), float(np.nanpercentile(boots, 97.5))
+
+
+def murcko_scaffolds(smiles: pd.Series) -> pd.Series:
+    """Bemis-Murcko scaffold SMILES per molecule; molecules that fail to parse get their own block."""
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem.Scaffolds import MurckoScaffold
+
+    RDLogger.DisableLog("rdApp.*")
+    out = []
+    for i, s in enumerate(smiles):
+        mol = Chem.MolFromSmiles(s) if isinstance(s, str) else None
+        if mol is None:
+            out.append(f"unparsed_{i}")
+            continue
+        scaf = MurckoScaffold.MurckoScaffoldSmiles(mol=mol)
+        out.append(scaf if scaf else f"acyclic_{i}")
+    return pd.Series(out, index=smiles.index)

@@ -1,0 +1,26 @@
+perturbation_type,time_h,rule,value,supported
+compound,24.0,H1 majority of both-active perturbations p<0.05,1.0,True
+compound,24.0,H2 activity spearman > noise-corrected cosine median,0.03848220900608612,True
+compound,24.0,H0 count-matched noise-corrected cosine above null,0.6776845080331291,True
+compound,48.0,H1 majority of both-active perturbations p<0.05,1.0,True
+compound,48.0,H2 activity spearman > noise-corrected cosine median,0.17105146403098592,True
+compound,48.0,H0 count-matched noise-corrected cosine above null,0.5207793390382489,True
+compound,,H4 time effect (A549) smaller than line effect: cos_time > max(cos_line),0.2620776914152584,True
+compound,,H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line),0.2356209749039817,True
+crispr,96.0,H1 majority of both-active perturbations p<0.05,0.0,False
+crispr,96.0,H2 activity spearman > noise-corrected cosine median,-0.15069153725752704,False
+crispr,96.0,H0 count-matched noise-corrected cosine above null,0.39101890785913507,True
+crispr,144.0,H1 majority of both-active perturbations p<0.05,0.0,False
+crispr,144.0,H2 activity spearman > noise-corrected cosine median,-0.05358610539468034,False
+crispr,144.0,H0 count-matched noise-corrected cosine above null,0.37810787686389924,True
+crispr,,H4 time effect (A549) smaller than line effect: cos_time > max(cos_line),0.4354717954126264,True
+crispr,,H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line),-0.01113844327564717,False
+orf,48.0,H1 majority of both-active perturbations p<0.05,0.0,False
+orf,48.0,H2 activity spearman > noise-corrected cosine median,-0.24010616936929918,False
+orf,48.0,H0 count-matched noise-corrected cosine above null,0.6874262564234849,True
+orf,96.0,H1 majority of both-active perturbations p<0.05,0.0,False
+orf,96.0,H2 activity spearman > noise-corrected cosine median,-0.17483157807888056,False
+orf,96.0,H0 count-matched noise-corrected cosine above null,0.4946160126327792,True
+orf,,H4 time effect (A549) smaller than line effect: cos_time > max(cos_line),0.0045799950499701425,True
+orf,,H4 time effect (U2OS) smaller than line effect: cos_time > max(cos_line),0.04839150077818399,True
+compound_vs_crispr,,"H3 compounds transfer more than CRISPR (median diff, 95% CI excludes 0)",0.0556572146853902,False

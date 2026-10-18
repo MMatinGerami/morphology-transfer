@@ -116,3 +116,20 @@ reported but not used to judge H3.
 Cell count is not in the published well-level files; the proxy used is the per-well mean of
 Cells_Number_Object_Number from the augmented profiles (ObjectNumber restarts per image, so 2 x mean - 1
 estimates cells per field). This is a density proxy, labelled as such.
+
+A2 (2026-10-18, after the first Stage A run; exploratory, added because of what the data showed).
+(i) Bug fix, not a design change: summary rows named fraction_* were bootstrapped with the median instead
+of the mean, which turned 0/1 vectors into exactly 0 or 1. The decision rules for H1 are re-evaluated
+with the mean; the first run's H1 verdicts are void.
+(ii) Generic component. Within one line, mismatched CRISPR pairs have median cosine 0.41 (A549, 144 h)
+and 0.23 (U2OS), against 0.03 to 0.05 for compounds: knockouts share a large context-wide response that
+inflates both the replicate ceiling and the raw cross-line cosine. Added analysis, reported next to the
+pre-registered one and labelled exploratory: each context's consensus matrix is decomposed as
+generic + specific, where generic for perturbation i is the mean consensus of all other perturbations in
+that context (leave-one-out), and Q1, Q2, Q3 and Q4 are recomputed on the specific part. The pre-
+registered mismatched-pair null (Q3) already controls for the generic part, so the H1 verdict is unchanged
+by this; the noise-corrected "conserved fraction" is the quantity that needs the decomposition.
+(iii) Anomaly sensitivity. Compounds at 48 h: A549 has four anomaly-free plates, U2OS two anomaly-free and
+two Mitotracker plates. Q2 and Q4 are recomputed with U2OS restricted to its two anomaly-free plates.
+(iv) The noise-correction floor of 0.05 is too low to be stable for ORFs (ceilings 0.38 to 0.49): ORF
+noise-corrected values are reported but flagged, and the ORF arm is not used for any decision rule.
