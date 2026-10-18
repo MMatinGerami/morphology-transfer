@@ -443,3 +443,27 @@ the dichotomised comparison is not significant. "Target expression does not expl
 withdrawn and replaced by "weakly, and only after position correction".
 Mechanism classes (polished, 48 h): tubulin 4/4, mitotic kinases 4/7, RTK inhibitors 7/12, GPCR 17/60,
 ion channels 6/25; classes with n < 10 are not interpreted.
+
+C11 (2026-10-18, verdicts of C1, C2 and C4 after position correction; scripts 22 and 23 --polished).
+Site versus line, same 227 compounds, 589 named features, polished: S_site 0.26 (0.24 to 0.29; without
+source_9 0.32; sources with 20 or more plates 0.46), S_line 0.23 (0.20 to 0.25); matching beyond chance
+43% (site, mean over 55 pairs) versus 35% (line). H5' is reversed: the paired difference line minus site
+is -0.055 (95% CI -0.09 to -0.04), -0.11 without source_9, -0.23 for the deep sources. The raw-profile
+ordering reported in C3 ("laboratory costs more than line") was produced by the shared plate layout of the
+pilot and is withdrawn. Both changes together: 0.09 (0.07 to 0.11), matching the product of the two
+noise-corrected single effects (0.19 vs 0.17); H10 stands. Bootstrap over sources for S_site: 0.17 to 0.39.
+EU-OS (C8, polished): E_line 17% (U2OS vs HepG2, same laboratory) versus E_site 41% (HepG2, four
+laboratories of one consortium); H14 reversed in the same direction (paired difference -0.19).
+C2, 64 compounds, polished: JUMP (11 laboratories, U2OS) versus LINCS (A549) direct 14%; pilot A549 versus
+LINCS A549 (same line, other laboratory, other year) 16%; pilot across lines 34%.
+Harmonisation (C4, polished), held-out compounds, laboratory pairs: U0 43%, Harmony 42%, sphering (eps 1)
+53%, Procrustes 48%, contrastive 73% (bootstrap over sources 57 to 93%); within-source split-half
+matching ceiling on the same test folds 71% (a lower bound, since it uses half the plates). H11: label-
+free methods gain at most 10 points. H12 (pre-named S3 versus U3): +31 points (29 to 33), supported. Line
+pair (pre-named S1 versus U3): +5 (-1 to 11), not supported; the contrastive aligner, not pre-named for
+this pair, reaches 49% against 29% uncorrected (exploratory). Laboratory and line together: +2 (-1 to 5),
+not supported.
+Conclusion as it now stands: a change of cell line costs at least as much as a change of laboratory, and
+within a consortium that shares one protocol it costs clearly more; bridge-compound alignment removes most
+of the laboratory loss on unseen compounds and part of the line loss only when the two lines were
+profiled in one laboratory.

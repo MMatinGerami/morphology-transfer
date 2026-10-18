@@ -1,58 +1,59 @@
-# Internship proposal (draft, 18 October 2026): predicting what a cell line does to a perturbation's phenotype
+# Internship proposal (draft 2, 18 October 2026): predicting what a cell line does to a perturbation's phenotype
 
 Matin Gerami, M1 GENIOMHE-AI, Université Paris-Saclay. For Auguste Genovesio, Computational Bioimaging
-and Bioinformatics, IBENS. Two pages when compressed; the numbers below come from a public repository
-built in October 2026 (`morphology-transfer`), with pre-registered hypotheses and dated amendments.
+and Bioinformatics, IBENS. Numbers from a public repository (`morphology-transfer`) with pre-registered
+hypotheses, dated amendments, and an independent strict review whose corrections were applied.
 
 ## The question
 
-JUMP-CP profiles 116,000 compounds and 16,000 genes, in one osteosarcoma line. Your Communications
-Biology paper uses it to pre-select compounds before screens and names the single cell line as its first
-limitation. So: when a perturbation changes how U2OS cells look, how much of that change belongs to the
-perturbation and how much to the cell? And can the part that belongs to the cell be predicted?
+JUMP-CP profiles 116,000 compounds and 16,000 genes in one osteosarcoma line, and your Communications
+Biology paper names that single line as its first limitation. When a perturbation changes how U2OS cells
+look, how much of the change belongs to the perturbation and how much to the cell, how does that compare
+with the change of laboratory that any reuse of the atlas also implies, and can the cell-specific part be
+predicted?
 
 ## What I measured before writing to you
 
-All public data, all compounds matched by InChIKey connectivity layer, unit of analysis the compound,
-intervals by scaffold-blocked bootstrap, every result reported after cell-count matching.
+Same compounds, same named CellProfiler features, same statistic (a perturbation matches across two
+contexts when its signature is closer to itself than to any other perturbation, p < 0.05, chance 5%),
+everything against replicate ceilings and after removing plate-position artefacts, which the review
+showed inflate every shared-layout comparison.
 
-1. **Within one laboratory, a perturbation's signature partly survives a change of cell line.** In the JUMP
-   pilot (same 302 compounds, 160 knockouts, 175 ORFs in A549 and U2OS), half of the compounds and, after
-   removing the context-wide generic knockout response, 63% of knockouts retrieve their own signature in
-   the other line beyond chance. Tubulin and kinase inhibitors transfer best, receptor ligands least.
-   Signature strength transfers with rank correlation 0.86. Target expression in both lines does not
-   predict which perturbations transfer.
-2. **A laboratory change costs more than a cell-line change.** On the same 227 compounds and 589 named
-   features: same lab, other line, cosine 0.35; same line, other lab (11 JUMP sources), 0.20; both, 0.10,
-   which equals the product of the two. The same laboratory a year apart: 0.25.
-3. **Across public datasets compound identity is nearly lost, activity survives.** JUMP (U2OS) vs LINCS
-   (A549) vs RxRx3-core (HUVEC), 632 to 1,294 shared compounds: 8 to 13% match beyond chance, a scaffold-
-   blocked ridge map retrieves at chance, while activity transfers with rank correlation 0.45 to 0.49.
-4. **A bridge plate plus contrastive alignment removes most of the laboratory effect, not the line
-   effect.** On compounds the aligner never saw: cross-laboratory matching rises from 34% to 71% (ceiling
-   85%; Harmony 37%); across a cell-line change it rises from 37% to 52%; with both changes, from 15% to
-   20%. What is lost across cell lines is biology, not measurement.
+1. **A change of cell line costs at least as much as a change of laboratory.** On 227 compounds: same lab,
+   other line (JUMP pilot) 35% match, cosine 0.23; same line, other lab (11 JUMP laboratories) 43%, 0.26;
+   both changes 0.09, the product of the two. In EU-OPENSCREEN (2,464 compounds), U2OS versus HepG2 in
+   one laboratory 17% against HepG2 across four laboratories 41%.
+2. **What transfers across lines is mostly antiproliferative morphology.** A third of the pilot compounds
+   keep their signature across the line change; after regressing every feature on cell count, 13% do.
+   Tubulin and kinase inhibitors transfer, receptor ligands do not. Knockouts of genes expressed in both
+   lines transfer better than knockouts of unexpressed genes, which appears only after position
+   correction.
+3. **Across public datasets identity is near chance, activity survives** (8 to 13% versus Spearman 0.45 to
+   0.49 of signature strength), and a scaffold-blocked linear map collapses to the mean profile.
+4. **A bridge plate removes the laboratory loss on unseen compounds, not the line loss.** Contrastive
+   alignment trained on bridge compounds brings held-out compounds from 43% to 73% across laboratories
+   (within-laboratory ceiling 71%; Harmony 42%), but only from 17% to 19% when laboratory and line change
+   together. What is lost across lines behaves like biology to be predicted, not noise to be corrected.
 
 ## The proposed internship (April to September 2027)
 
-**Aim.** Learn the function that maps (perturbation, source cell context, target cell context) to the
-target-context phenotype, in the aligned space above, and know when it is guessing.
+**Aim.** Learn the map from (perturbation, source context, target context) to the target-context phenotype
+in the bridge-aligned space, and know when the map is guessing.
 
 - **Model.** Extend your conditional neural optimal transport (Avité et al. 2026) by a context axis: the
   transport from the target line's DMSO distribution to its perturbed distribution is conditioned on the
-  perturbation (fingerprint, or ESM-2 for genes) and on the target context (its DMSO embedding and basal
-  expression), trained leave-one-line-out on the four lines above, in the bridge-aligned space, with a
-  decoder to images for inspection. The benchmark, the ceilings and the baselines already exist.
+  perturbation (fingerprint; ESM-2 for genes) and on the target context (its DMSO embedding and basal
+  expression), trained leave-one-line-out across U2OS, A549, HepG2 and HUVEC in the aligned space, with
+  the lab's image decoders for inspection. Baselines, ceilings and the position-corrected benchmark exist.
 - **Uncertainty.** Disagreement between source lines plus split-conformal calibration on held-out
-  compounds, tested for coverage on the held-out line, so that each predicted signature carries a
-  confidence a chemist can act on.
-- **Biology.** Why does target expression not predict transfer? Test copy number and essentiality
-  (DepMap) for the knockouts, and promiscuity and physicochemistry for compounds.
-- **Validation.** One Cell Painting plate at BioPhenics (Institut Curie): 20 compounds predicted to
-  transfer and 20 predicted not to, in a line the model never saw.
+  compounds, with coverage tested on the held-out line.
+- **Biology.** Separate the count-dependent and count-independent parts of transfer; guide-level
+  knockout analysis with copy number (DepMap) as covariate; mechanism classes from curated annotations.
+- **Validation.** One Cell Painting plate at BioPhenics (Institut Curie): compounds predicted to transfer
+  and not to transfer, in a line the model never saw, powered on the measured base rates.
 
 **Why this lab.** It extends your newest model by the axis your paper lists next, it uses your
-preprocessing and your stance on baselines, and the harmonisation result bears directly on PhenoSeeker
-and on reusing JUMP for partner cell models. **Why me.** The framework (decomposition, ceilings,
-leave-one-context-out, disagreement-based uncertainty, conformal coverage under shift) is built and public;
-I built the same for transcriptomic perturbation responses in the Virtual Cell Challenge.
+preprocessing and your position on baselines and on what representations really learn, and the result
+bears on PhenoSeeker and on reusing JUMP for partner cell models. **Why me.** The framework is built,
+tested and public, it survived an adversarial review, and I built the same for transcriptomic
+perturbation responses in the Virtual Cell Challenge.

@@ -1,248 +1,203 @@
 # How much of a cell's morphological response to a perturbation belongs to the perturbation?
 
-**Status: Stage A done (18 October 2026), Stage B starting.** Hypotheses and decision rules are
-pre-registered in [`prereg/PREREGISTRATION.md`](prereg/PREREGISTRATION.md); every change made after a
-result was seen is a dated amendment there.
+**Status (18 October 2026):** Stages A to C done on public data, then audited by an independent strict
+review and recomputed with the corrections it demanded. Hypotheses and decision rules are written in
+[`prereg/PREREGISTRATION.md`](prereg/PREREGISTRATION.md) with dated amendments (A1 to C11). The
+pre-registration was written the same day as the analyses, in a local git repository; it is not
+independently time-stamped. Every number below is from `results/tables/` and is the position-corrected
+("polished") value unless stated; raw values are kept in the same tables.
 
 ## The question
 
-Image-based profiling (Cell Painting) now exists at atlas scale, but the largest public atlas, JUMP-CP,
-was produced in one osteosarcoma line (U2OS). When a compound or a gene knockout changes the morphology
-of U2OS cells, how much of that change is a property of the perturbation and how much a property of the
-cell? If the perturbation-specific part transfers, the atlas can be ported to other cell models with a
-confidence score; if it does not, every disease-relevant line needs its own screen. Nobody has measured
-the transferable fraction against replicate ceilings, decomposed it by mechanism, or tried to predict it
-in a line never seen perturbed. This repository does that in stages, on public data only.
+Image-based profiling (Cell Painting) exists at atlas scale, but the largest public atlas, JUMP-CP, was
+produced in one osteosarcoma line (U2OS). When a compound or a knockout changes the morphology of U2OS
+cells, how much of that change is a property of the perturbation and how much a property of the cell, and
+how does that loss compare with the loss from measuring in a different laboratory? The answer decides
+whether an atlas in one line can be reused for other cell models, and what a model would have to predict.
 
-- **Stage A (this release):** the JUMP pilot (cpg0000), where the same 302 compounds, 160 CRISPR knockouts
-  and 175 ORFs were profiled in A549 and U2OS cells in one laboratory with one protocol. This is the
-  cleanest possible measurement of a cell-line effect.
-- **Stage B (next):** 1,163 compounds shared between JUMP (U2OS) and LINCS Cell Painting (A549, six doses),
-  1,294 compounds and 557 CRISPR genes shared between JUMP and RxRx3-core (HUVEC), 632 compounds in all
-  three lines, and HepG2 from EU-OPENSCREEN. Site effects are separated from line effects with the
-  JUMP-Target-2 plates that every JUMP site ran in U2OS.
-- **Stage C:** prediction of the response in a held-out line with a context-conditioned transport model
-  and conformal uncertainty.
+Prior work the project builds on: the JUMP pilot paper (Chandrasekaran et al., Nat Methods 2024) profiled
+the same perturbations in A549 and U2OS, analysed each line separately, and warned that same-position
+plate layouts inflate replicate retrieval; Arevalo et al. (Nat Commun 2024) benchmarked label-free batch
+correction across JUMP laboratories; Way et al. (Cell Systems 2022) and Haghighi et al. (Nat Methods 2022)
+measured dose dependence and low agreement between Cell Painting datasets; Lejal et al. (2024) and Wolff
+et al. (2024, EU-OPENSCREEN) described cell-line and site differences. What is added here: the same
+compounds, the same named features and the same statistic for a change of cell line, of laboratory, of
+year, and of all three, each against its replicate ceiling and a mismatched-pair null; an explicit
+treatment of plate-position artefacts; and a harmonisation benchmark on compounds the aligner never saw.
 
-## Stage A results (JUMP pilot, A549 vs U2OS)
+## Data
 
-Unit of analysis is the perturbation; intervals are 95% bootstrap intervals over perturbations, blocked
-by Bemis-Murcko scaffold for compounds. Profiles are the published well-level CellProfiler features,
-robust-standardised to each plate's negative controls. "Null" is the cosine between a perturbation in
-one line and a *different* perturbation in the other line, so each perturbation gets an empirical p-value
-for matching itself across lines. Seed 20261018.
-
-| | Compounds (n = 260) | CRISPR knockouts (n = 130 genes) | ORFs (n = 130) |
+| Dataset | Cells | Role | Licence |
 |---|---|---|---|
-| Within-line replicate ceiling (median cosine) | 0.55 to 0.84 | 0.61 to 0.69 | 0.38 to 0.49 |
-| Cross-line cosine, same perturbation (median) | **0.37** (24 h), **0.31** (48 h) | 0.35 (96 h), 0.29 (144 h) | 0.28, 0.17 |
-| Mismatched-pair null (median) | 0.04, 0.02 | 0.15, 0.17 | 0.04, 0.04 |
-| Perturbations matching themselves across lines, p < 0.05 | **53%** (24 h), **45%** (48 h) | 35%, 14% (raw); after removing the context-wide generic response: retrieval improves, see below | 35%, 18% |
-| Retrieval of the U2OS match from the A549 signature, top 10 of all | 50%, 39% (chance 3.8%) | 45%, 23% raw; **63%**, 39% on the specific part (chance 7.7%) | 48%, 27% |
-| Activity transfer: Spearman of signature strength across lines | **0.86, 0.87** | 0.60, 0.51 | 0.61, 0.57 |
-| Active in A549 and also active in U2OS | 86%, 78% | 93%, 93% | 84%, 61% |
-| Count-matched subset (relative cell count within 0.7 to 1.3 in both lines): fraction p < 0.05 | 55%, 39% | 32%, 13% | 35%, 19% |
-| Same perturbation, same line, across time (median cosine) | 0.63 (A549), 0.60 (U2OS) | 0.79 (A549), 0.34 (U2OS) | 0.28, 0.33 |
+| JUMP pilot cpg0000 (Chandrasekaran et al. 2024) | A549 and U2OS, one lab, same layouts | line effect inside one lab; 302 compounds, 160 knockouts, 175 ORFs | CC0 |
+| JUMP cpg0016 Target-2 plates (141 plates, 11 labs) | U2OS, randomised layouts | laboratory effect; same 302 compounds | CC0 |
+| EU-OPENSCREEN bioactives cpg0036 (Wolff et al. 2024) | U2OS and HepG2 at FMP; HepG2 at IMTM, MEDINA, USC | independent replication: line vs site in one consortium; 2,464 compounds | CC BY 4.0 |
+| LINCS Cell Painting (Way et al. 2022) | A549, 6 doses | cross-dataset test; 1,163 compounds shared with JUMP | CC0 |
+| RxRx3-core (Recursion 2025) | HUVEC, 8 doses, OpenPhenom embeddings | cross-dataset test; 1,294 compounds, 557 CRISPR genes shared with JUMP | non-commercial |
+| Human Protein Atlas cell-line RNA | A549, U2OS | target and gene expression | CC BY-SA 3.0 |
 
-What this says, in order of confidence:
+Compounds are matched by InChIKey connectivity layer. Profiles are well-level CellProfiler features,
+robust-standardised per plate on DMSO wells, then corrected for plate-position effects by per-plate
+row-and-column median polish (see "The artefact"). Unit of analysis is the perturbation; intervals are
+95% bootstrap intervals over perturbations, blocked by Bemis-Murcko scaffold. A perturbation "matches"
+across two contexts when the cosine between its two consensus signatures exceeds the cosines to every
+other perturbation at p < 0.05 (chance level 5%). Noise correction divides by the Spearman-Brown corrected
+split-half replicate ceiling.
 
-1. **A compound's morphological signature partly survives the change of cell line, and it is not just
-   cytotoxicity.** Half of the compounds match themselves across lines beyond chance, the activity of a
-   compound (how far it moves cells from controls) transfers with rank correlation 0.86, and the
-   count-matched subset gives the same picture. The time effect inside a line (24 h vs 48 h, cosine 0.6)
-   is smaller than the line effect at matched time (cosine 0.3 to 0.4): cell line is a real axis.
-2. **Knockouts share a large context-wide generic response** (mismatched knockouts within one line have
-   cosine 0.23 to 0.41, against 0.03 to 0.05 for compounds). Raw cross-line concordance of knockouts is
-   therefore inflated by a shared component. After subtracting, for each knockout, the mean signature of all
-   other knockouts in the same context (leave-one-out), 63% of knockouts at 96 h retrieve their own U2OS
-   signature in the top 10 of 130 from A549 (chance 7.7%), with the null centred on zero.
-3. **Which mechanisms transfer** (compounds, 48 h, by annotated targets): tubulin binders (median cosine
-   0.58, 4 of 4 significant), receptor tyrosine kinase inhibitors (0.45, 10 of 12), mitotic and cell-cycle
-   kinase inhibitors (0.38, 5 of 7), other kinase inhibitors (0.37), DNA and topoisomerase agents (0.33),
-   ion-channel ligands (0.30, 11 of 25), GPCR ligands (0.29, 22 of 60), other enzyme inhibitors (0.26).
-   Broad antiproliferative mechanisms transfer best; receptor ligands least. Kinase inhibitors transfer
-   with only mild cell loss (relative count 0.83), so this is not only toxicity.
-4. **Target expression does not explain transfer.** Compounds whose annotated targets are expressed
-   (HPA nTPM >= 1) in both lines do not transfer better than compounds with a target absent from one line
-   (median cosine 0.32 vs 0.29 at 48 h, p = 0.20; 0.39 vs 0.35 at 24 h, p = 0.82). The same holds for
-   knockouts: 77 of the 130 knocked-out genes are not expressed in at least one line, yet their transfer is
-   indistinguishable from the rest (p = 0.3 to 1.0). The conserved part of a knockout signature is
-   therefore not obviously the biology of the target. This is the most interesting open question Stage A
-   leaves.
-5. **ORFs are unreliable in this pilot** (the authors' own replicability is 4 to 37%), and they are
-   reported but not used for any decision.
+## The artefact that the review caught
 
-Pre-registered decision rules: H1 (majority of both-active perturbations match across lines) is supported
-for compounds (60%, 50%) and not for knockouts on the raw analysis (34%, 14%); H2 (activity transfers more
-than direction) supported for compounds; H4 (time effect smaller than line effect) supported for compounds
-and for A549 knockouts; H3 (compounds transfer more than knockouts) not supported on the noise-corrected
-cosine (0.53 vs 0.48); H0 (transfer survives count matching) supported for all types. Full tables:
-`results/tables/pilot_summary.csv`, `pilot_hypotheses.csv`, `pilot_per_perturbation.csv`,
-`pilot_biology_*.csv`.
+In the pilot and in EU-OPENSCREEN every compound sits at the same well on every plate, in both cell lines
+and at every site. DMSO wells at the same position in the two pilot lines have median cosine 0.24 against
+a null of 0.00 (30% beyond chance), and 0.60 across plates within one line. A row-and-column median polish
+per plate reduces this to 0.17 (16%); a local 5 x 5 median does not reduce it further, so a residual
+shared-layout signal remains and bounds any shared-layout comparison. The JUMP laboratories randomise
+layouts, so the laboratory effect is free of this confound. Before polishing, the pilot's line effect was
+inflated (compound matching 45% instead of 34%; knockout retrieval 63% instead of 29%) and the ordering
+"laboratory costs more than line" that an earlier version of this README stated was an artefact of it.
 
-<p align="center"><img src="results/figures/fig1_cross_line_concordance.png" width="90%"></p>
+## Results
 
-*Figure 1. Cross-line concordance of the same perturbation (A549 vs U2OS) against the mismatched-pair
-null (grey), raw (top) and divided by the within-line replicate ceiling (bottom).*
+### 1. A change of cell line costs at least as much as a change of laboratory
 
-<p align="center"><img src="results/figures/fig6_mechanism_classes.png" width="70%"></p>
+Same 227 compounds, same 589 named features, all polished (`scripts/22`, prereg C1, C3, C11):
 
-*Figure 2. Which mechanisms transfer: cross-line cosine at 48 h by annotated target class.*
-
-### Limitations of Stage A
-
-Two cell lines, one laboratory, 260 compounds at one dose. Plate-level dye anomalies recorded by the
-authors (WGA, Phalloidin, Mitotracker) are present on several plates; the anomaly-free sensitivity
-analysis for compounds at 48 h gives a lower but consistent picture (cosine 0.27, 36% significant, with
-two instead of four U2OS plates). Cell count is a proxy derived from object numbers in the aggregated
-profiles, not a direct count. The generic-response decomposition has an artefact for sets with many
-inactive perturbations (inactive items become "minus generic"), so it is used for knockouts only.
-
-## Stage B results (across datasets: JUMP-U2OS, LINCS-A549, RxRx3-HUVEC)
-
-Stage B asks the same question across laboratories, where feature spaces also differ (JUMP: 737
-harmonised CellProfiler features; LINCS: 1,719 CellProfiler features normalised to DMSO; RxRx3-core:
-384-d OpenPhenom embeddings centred on intron-control wells). Because the spaces differ, each compound is
-represented inside each dataset by its similarity to all other shared compounds, and the two
-representations are compared by Spearman correlation ("representational similarity"), with the same
-mismatched-pair null as Stage A. The statistic is validated on a known positive: pairs of JUMP
-laboratories that profiled the same 302 compounds in the same U2OS line recover 48% of compounds
-(top-10 retrieval 39%). Design and rules: `prereg/PREREGISTRATION.md`, sections B1 to B8.
-
-| | Same line, other laboratory (JUMP sources, U2OS, 302 cpds) | Same laboratory, other line (pilot, A549 vs U2OS) | JUMP-U2OS vs LINCS-A549 (1,163 cpds) | JUMP-U2OS vs RxRx3-HUVEC (1,294) | LINCS-A549 vs RxRx3-HUVEC (752) |
-|---|---|---|---|---|---|
-| Replicate ceiling within context (median cosine) | 0.67 | 0.55 to 0.84 | 0.39 / 0.16 | 0.39 / 0.15 | 0.16 / 0.15 |
-| Same compound matched across contexts (median cosine) | **0.21** | **0.32** | n/a (different features) | n/a | n/a |
-| Compounds matching themselves beyond chance (p < 0.05) | 38% (direct), 48% (RSA) | 45 to 53% | **10%** (13% of both-reproducible) | 8% (12%) | 9% (20%) |
-| Top-10 retrieval | 37% | 39 to 50% | 1.7% (chance 0.9%) | 1.0% (0.8%) | 2.8% (1.3%) |
-| Ridge map (scaffold-blocked CV), mAP vs chance | | | 0.010 vs 0.024 | 0.009 vs 0.024 | 0.011 vs 0.024 |
-| Activity transfer: Spearman of signature strength | | 0.86 | **0.49** | **0.45** | **0.43** |
-| Reproducible in LINCS or RxRx3 and also reproducible in JUMP | | 78 to 86% | 79% | 79% | 61% |
-
-What this says:
-
-1. **The laboratory effect is larger than the cell-line effect.** On the same 227 compounds, the same
-   compound in the same line in two JUMP laboratories agrees less (median cosine 0.21, within-laboratory
-   ceiling 0.67) than the same compound in two lines in one laboratory (0.32; paired difference 0.05,
-   95% CI 0.01 to 0.08). This is after JUMP's own Harmony batch correction.
-2. **Across datasets, compound identity is almost lost; activity survives.** Only 10 to 13% of compounds
-   match themselves between JUMP and LINCS beyond chance, the ridge map and a structure-only
-   nearest-neighbour baseline both retrieve at chance, and this holds for compounds that are reproducible
-   in both datasets. But how strongly a compound perturbs morphology transfers with rank correlation
-   0.43 to 0.49, and 79% of compounds reproducible in LINCS or RxRx3 are reproducible in JUMP. Match rises
-   monotonically with LINCS dose (6% at 0.04 uM to 10% at 10 uM): part of the loss is potency.
-3. **The compounds that do cross datasets are the broad antiproliferative ones** (dasatinib, encorafenib,
-   AZD8931, alectinib, mebendazole, I-BET-762), the same classes that transferred across lines in the pilot.
-
-Reading, in one sentence: within one laboratory a perturbation's signature partly survives a change of cell
-line; across laboratories and feature pipelines it does not, while phenotypic activity does. For anyone who
-wants to port the JUMP atlas to another cell model, the first obstacle is not biology but harmonisation,
-and the first transferable quantities are activity and mechanism class, not feature vectors.
-
-<p align="center"><img src="results/figures/fig10_site_vs_line.png" width="60%"></p>
-
-*Figure 3. Site effect versus line effect on the same compounds.*
-
-### Stage C, part 1: the same comparison done properly
-
-Self-criticism of the table above: the site effect used JUMP's batch-corrected, anonymised features and the
-line effect used the pilot's raw features, so the two cosines were not comparable. Fix: the raw profiles
-of all 141 JUMP-Target-2 plates (11 laboratories, U2OS, 48 h) were downloaded and processed with the
-pilot's recipe (per-plate robust standardisation on DMSO, no cross-plate correction), and every
-comparison below uses the same 227 compounds and the same 589 named CellProfiler features
-(`scripts/20` to `22`, prereg C1 to C3).
-
-| Same compound, measured in | Median cosine | Noise-corrected | Matching beyond chance |
+| Same compound, measured in | Median cosine (95% CI) | Noise-corrected | Matching beyond chance |
 |---|---|---|---|
-| Same lab, other cell line (pilot, A549 vs U2OS) | **0.35** (0.30 to 0.38) | 0.54 | 45% |
-| Same cell line, other lab (JUMP sources, U2OS) | **0.20** (0.18 to 0.22) | 0.33 | 32% (mean over 55 lab pairs) |
-| Same cell line, same lab, one year apart (Broad pilot vs Broad JUMP) | 0.25 | | |
-| Same cell line, other lab, other year (pilot U2OS vs JUMP sources) | 0.13 | 0.26 | |
-| Other lab, other line, other year (pilot A549 vs JUMP sources) | **0.10** (0.08 to 0.12) | 0.14 | |
+| Same line, other lab (JUMP, 55 lab pairs) | **0.26** (0.24 to 0.29); 0.32 without the one failed source; 0.46 among the four deepest sources | 0.49 | **43%** |
+| Same lab, other line (pilot, A549 vs U2OS) | **0.23** (0.20 to 0.25) | 0.46 | **35%** |
+| Same line, other lab and year (pilot U2OS vs JUMP) | 0.15 | 0.36 | |
+| Same line, same lab, one year apart (Broad vs Broad) | 0.25 | | |
+| Other lab, other line, other year | 0.09 (0.07 to 0.11) | 0.17 | |
 
-The paired difference line-minus-site is 0.08 (95% CI 0.05 to 0.13), so a change of cell line costs less
-than a change of laboratory. The two losses compound multiplicatively: the noise-corrected value for both
-changes (0.14) matches the product of the single effects (0.15). With 374 named features shared with
-LINCS, the direct JUMP-U2OS versus LINCS-A549 comparison on 82 compounds gives median cosine 0.04 and
-16% matching beyond chance, against 34% for the same compounds across lines inside the pilot; the same
-line in two laboratories (pilot A549 versus LINCS A549) gives 0.08 and 13%. The Stage B result was not a
-feature-space artefact.
+Paired difference line minus lab: -0.055 (95% CI -0.09 to -0.04); -0.11 without source_9; -0.23 against
+the four sources with 20 or more plates. Bootstrapping over laboratories gives 0.17 to 0.39 for the lab
+effect, so the two effects are of the same order and the line change is not the smaller one. The two
+losses compound multiplicatively: both changes together give a noise-corrected 0.17, equal to the product
+of the single effects (0.19).
 
-<p align="center"><img src="results/figures/fig12_site_line_apples_to_apples.png" width="90%"></p>
+Independent replication in EU-OPENSCREEN (`scripts/24` and `25`, prereg C8), 2,464 compounds, polished:
+U2OS versus HepG2 inside one laboratory, 17% matching; HepG2 across four laboratories of the same
+consortium, 41%. Within a consortium that shares one protocol, the cell-line change costs clearly more
+than the laboratory change.
 
-*Figure 4. Same compounds, same named features: what a change of laboratory, of cell line, of year, or all
-three does to a compound's signature. Right, divided by the replicate ceiling.*
+<p align="center"><img src="results/figures/fig12_site_line_apples_to_apples_polished.png" width="90%"></p>
 
-### Stage C, part 2: can harmonisation recover compound identity across laboratories, and across lines?
+*Figure 1. Same compounds, same named features, position-corrected: a change of laboratory, of cell line,
+of year, or all three. Right, divided by the replicate ceiling.*
 
-Benchmark on the same panel (11 laboratories, 302 compounds, 589 named features, plus the pilot's A549
-and U2OS as two more contexts). Five folds over compounds, blocked by scaffold; supervised methods are
-fitted on the training compounds only ("bridge compounds"), and every method is scored on the held-out
-compounds: the fraction that match themselves across contexts beyond the mismatched null (`scripts/23`,
-prereg C4 to C7). Matched cosine alone is not a valid criterion here: Harmony raises it to 0.69 while
-identity matching stays at 37%, because it pulls all laboratories together regardless of compound.
+### 2. What transfers across cell lines inside one laboratory, and what carries it
 
-| Held-out compounds matching beyond chance | Same line, other lab (55 lab pairs) | Same lab, other line (pilot) | Other lab and other line |
+Pilot, polished (`scripts/02` and `03`, prereg A, C10):
+
+| | Compounds (n = 260) | CRISPR knockouts (n = 130 genes) |
+|---|---|---|
+| Matching beyond chance, 24 h / 48 h (knockouts 96 h / 144 h) | **38% / 34%** (raw 53% / 45%) | 22% / 20% (raw 35% / 14%) |
+| Both-active subset | 51% / 41% | 32% / 22% |
+| Count-matched subset (relative cell count 0.7 to 1.3 in both lines) | 33% / 27% | 19% / 18% |
+| After regressing every feature on the cell-count proxy within plate | **12% / 13%** | 10% |
+| Top-10 retrieval (chance 3.8% / 7.7%) | 37% / 31% | 28% |
+| Activity across lines: Spearman of mAP, and partialled on cell count | 0.73 / 0.73; 0.62 / 0.50 | 0.30; 0.10 |
+| Association of activity calls (phi; base rate in U2OS 0.67 to 0.72) | 0.36 / 0.23 | 0.10 |
+
+- Roughly a third of the compounds keep their signature across the line change. Most of that signal is
+  carried by features that move with cell number: once every feature is regressed on the cell-count proxy,
+  13% still match (chance 5%). Cell loss is the strongest single predictor of transfer (Spearman of cross-
+  line cosine with the count deviation 0.33 to 0.40), and the best-transferring classes are the
+  antiproliferative ones: tubulin binders 4 of 4, mitotic kinase inhibitors 4 of 7, receptor tyrosine
+  kinase inhibitors 7 of 12, against GPCR ligands 17 of 60 and ion-channel ligands 6 of 25 (classes with
+  fewer than ten members are not interpreted).
+- Knockouts share a large generic response within a line (mismatched-pair cosine 0.23 to 0.41). After
+  removing it and polishing, 22% of knockouts match across lines; knockouts of genes expressed in both lines
+  (HPA nTPM >= 1) transfer better than knockouts of genes absent from one line at 96 h (specific cosine
+  0.18 vs 0.10, p = 0.013; matching 32% vs 16%, p = 0.027), not at 144 h. For compounds, cross-line
+  transfer correlates weakly with the expression of the annotated target in the less-expressing line
+  (Spearman 0.17, p = 0.009 at 48 h); a dichotomised test is not significant. Both effects appear only
+  after position correction.
+- The within-line time effect (24 h vs 48 h, cosine 0.6) remains smaller than the line effect.
+- ORFs replicate poorly in this pilot (the authors' own replicability is 4 to 37%) and are not used.
+
+### 3. Across public datasets compound identity is nearly lost; activity survives
+
+JUMP (U2OS, 12 labs), LINCS (A549) and RxRx3-core (HUVEC) differ in laboratory, protocol, year, feature
+pipeline and, for RxRx3, time point, so this is a dataset comparison, not a line comparison
+(`scripts/10` to `12`, prereg B). With representational similarity (each compound represented by its
+similarity to the other shared compounds; validated on JUMP lab pairs, where it recovers 48%):
+
+| | JUMP vs LINCS (1,163 cpds) | JUMP vs RxRx3 (1,294) | LINCS vs RxRx3 (752) |
 |---|---|---|---|
-| Within-laboratory ceiling (split-half) | 85% | | |
-| No correction (per-plate DMSO standardisation) | 34% | 37% | 15% |
-| Best label-free (sphering on DMSO; Harmony 37%) | 40% | 41% | 16% |
-| Orthogonal Procrustes on bridge compounds | 48% | **52%** | **20%** |
-| Contrastive alignment on bridge compounds (InfoNCE, linear encoders) | **71%** (top-10 retrieval 85%, chance 17%) | 35% | 20% |
-| Gain of best supervised over best label-free (95% CI) | +30 (28 to 33) | +10 (4 to 17) | +4 (1 to 7) |
+| Matching beyond chance (chance 5%), all / both-reproducible | 10% / 13% | 8% / 12% | 9% / 20% |
+| Ridge map, scaffold-blocked, mAP vs mean-profile baseline vs chance | 0.010 vs 0.007 vs 0.024 | 0.009 vs 0.006 vs 0.024 | 0.011 vs 0.006 vs 0.024 |
+| Activity: Spearman of signature strength | 0.49 | 0.45 | 0.43 |
+| Match at each LINCS dose, 0.04 to 10 uM | 6, 6, 7, 7, 9, 10% (trend, not strictly monotonic) | | |
 
-Reading: a laboratory change is largely a measurement problem, and a bridge plate of shared compounds
-plus a contrastive alignment removes most of it on compounds the aligner never saw (34% to 71%, against
-a ceiling of 85%), where label-free batch correction does not (40%). A cell-line change is not: the same
-bridge alignment gains 10 points across lines and 4 points when laboratory and line change together.
-What is lost across cell lines is biology, which is exactly the part a model has to predict rather than
-correct. This is the modelling target for the internship.
+With 374 named features and the same 64 compounds, the direct comparison gives: JUMP U2OS versus LINCS
+A549 14%; pilot A549 versus LINCS A549 (same line, other laboratory and year) 16%; pilot across lines 34%.
+The ridge map equals the mean-profile baseline, which is a collapse, not evidence that the map does not
+exist. The compounds that do cross datasets are strong antiproliferative agents (dasatinib, encorafenib,
+mebendazole, I-BET-762).
 
-<p align="center"><img src="results/figures/fig14_harmonisation.png" width="95%"></p>
+### 4. Harmonisation: a bridge plate recovers the laboratory loss on unseen compounds, not the line loss
 
-*Figure 5. Harmonisation benchmark on held-out compounds. Right: fraction of compounds matching
-themselves across contexts beyond chance, by method and by kind of context change.*
+Benchmark on the Target-2 panel plus the pilot's two lines (`scripts/23`, prereg C4 to C7, C11). Five folds
+over compounds blocked by scaffold; supervised methods are fitted on the training ("bridge") compounds
+only; every method is scored by the fraction of held-out compounds that match beyond chance. Matched
+cosine is not used as the criterion because Harmony raises it (0.69) while matching stays flat: it pulls
+laboratories together regardless of compound.
 
-### Limitations of Stage B
+| Held-out compounds matching beyond chance (polished) | Same line, other lab | Same lab, other line (pilot) | Other lab and other line |
+|---|---|---|---|
+| Within-lab split-half ceiling on the same test folds (lower bound) | 71% | | |
+| No correction | 43% | 29% | 17% |
+| Harmony (source as batch; treats the line as a batch too) | 42% | 31% | 17% |
+| Sphering on DMSO (best regulariser of three) | 53% | 30% | 16% |
+| Orthogonal Procrustes on bridge compounds | 48% | 36% | 19% |
+| Contrastive alignment on bridge compounds (supervised contrastive loss, linear encoders) | **73%** (bootstrap over laboratories 57 to 93%) | 49% | 19% |
+| Pre-named test: contrastive vs Harmony (lab); Procrustes vs Harmony (line; both) | **+31** (29 to 33) | +5 (-1 to 11) | +2 (-1 to 5) |
 
-Time points differ (JUMP and LINCS 48 h, RxRx3 unknown), the JUMP assembled profiles are already
-batch-corrected whereas LINCS and RxRx3 are only plate-normalised, representational similarity is a
-conservative statistic when most anchors are inactive (mitigated by the reproducible-anchor analysis,
-which gives the same picture), and the Harmony-corrected JUMP features are anonymised, so a direct
-feature-level comparison with LINCS was not possible. Cell counts are proxies.
+A laboratory change is largely removable: a bridge plate of shared compounds and a contrastive alignment
+bring held-out compounds to the within-laboratory ceiling, where label-free correction gains at most ten
+points. A cell-line change is not removable by the same means when laboratory and line change together,
+and only partly (the contrastive aligner, not pre-named for this pair, reaches 49% from 29%) when the two
+lines were profiled in one laboratory. What is lost across cell lines behaves like biology that has to be
+predicted rather than corrected.
 
-### What Stage C should do
+<p align="center"><img src="results/figures/fig14_harmonisation_polished.png" width="95%"></p>
 
-The modelling target is cross-laboratory and cross-line harmonisation at the compound level, evaluated
-exactly as here (scaffold-blocked, against replicate ceilings, against the within-JUMP site effect as the
-benchmark a harmoniser must at least reach). Candidate approaches: contrastive alignment trained on the
-302 Target compounds present in every context, with held-out compounds for evaluation; predicting
-activity and mechanism class rather than raw profiles; and conformal confidence on which compounds'
-signatures can be trusted in a new context.
+*Figure 2. Harmonisation benchmark on held-out compounds (right: matching beyond chance).*
+
+## What this does and does not show
+
+Shown: in one laboratory about a third of compounds and a fifth of knockouts keep their signature across a
+cell-line change, mostly through antiproliferative morphology; a cell-line change costs at least as much as
+a laboratory change and more within a consortium that shares one protocol; across public datasets compound
+identity is close to chance while activity transfers; and a bridge-compound alignment removes most of the
+laboratory loss on compounds it never saw.
+
+Not shown: any ordering that survives every data set (the relative size of lab and line effects depends on
+how heterogeneous the laboratories are); transfer for library chemistry beyond the curated Target set (the
+302 compounds were chosen for detectable activity in U2OS); whether a residual shared-layout signal of about
+0.17 still inflates the pilot and EU-OS numbers; the cause of the count-independent transfer; and anything
+about predicting the line-specific part, which is the modelling target that remains.
+
+Limitations: cell counts are proxies from aggregated profiles; dye anomalies are present on several pilot
+plates; ORFs are unusable; source_9 in JUMP is a failed data set (within-source ceiling 0.06) and is kept
+as pre-specified; RxRx3 time point is unknown; the pilot features are the authors' per-batch selected set
+(the unselected variant is built and available for a sensitivity check).
 
 ## Reproduce
 
 ```bash
-uv sync
-uv run scripts/00_download_pilot.py        # 224 files, about 350 MB, CC0
-uv run scripts/01_build_pilot_table.py
-uv run scripts/02_pilot_concordance.py     # about 3 minutes
-uv run scripts/03_pilot_biology.py         # needs data/raw/hpa/rna_celline.tsv (see data/raw/MANIFEST.md)
-uv run pytest
+uv sync && uv run pytest
+uv run scripts/00_download_pilot.py && uv run scripts/01_build_pilot_table.py
+uv run scripts/02_pilot_concordance.py --polished && uv run scripts/03_pilot_biology.py --tag _polished
+uv run scripts/10_download_stage_b.py && uv run scripts/11_build_stage_b_table.py && uv run scripts/12_stage_b_concordance.py
+uv run scripts/20_download_jump_target2.py && uv run scripts/21_build_target2_panel.py
+uv run scripts/22_site_vs_line.py --polished && uv run scripts/23_harmonisation_benchmark.py --polished
+uv run scripts/24_build_euos_panel.py && uv run scripts/25_euos_site_vs_line.py --polished
 ```
 
-Layout: `src/morphology_transfer/` (library, tested), `scripts/` (numbered, re-runnable), `prereg/`,
-`docs/` (project plan and background), `data/raw` (immutable, manifest), `results/`.
-
-## Data
-
-| Dataset | Cells | Used for | Licence |
-|---|---|---|---|
-| JUMP pilot cpg0000 (Chandrasekaran et al., Nat Methods 2024) | A549, U2OS | Stage A | CC0 |
-| Human Protein Atlas cell-line RNA | A549, U2OS, HUVEC, HepG2, MCF-7 | target expression | CC BY-SA 3.0 |
-| JUMP cpg0016 (Chandrasekaran et al., 2023) | U2OS, 12 sites | Stage B | CC0 |
-| LINCS Cell Painting (Way et al., Cell Systems 2022) | A549, 6 doses | Stage B | CC0 |
-| RxRx3-core (Recursion, 2025) | HUVEC | Stage B | non-commercial |
-| EU-OPENSCREEN bioactives cpg0036 (Wolff et al., 2024) | HepG2, U2OS | Stage B | see source |
+Omit `--polished` for the raw versions. JUMP assembled profiles, RxRx3-core, EU-OPENSCREEN and HPA
+downloads are listed in `data/raw/MANIFEST.md`. Library: `src/morphology_transfer/concordance.py` (15 tests).
+Background and the project plan: `docs/`.
 
 Built from 18 October 2026, during my M1 (GENIOMHE-AI, Université Paris-Saclay).
