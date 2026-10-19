@@ -640,3 +640,66 @@ A second reviewer audited the corrected project. Findings accepted, with the fix
     17.7% not 20%; chance levels misplaced; Harmony values raw versus polished; sphering eps chosen post hoc;
     different compound subsets after the floor). Fix: corrected, and the sphering regulariser pre-named at
     eps = 0.1 for any comparison.
+
+## E2 (2026-10-19): verdicts after the second review's fixes (control-only polish, one criterion)
+
+Position diagnostics (scripts/07, results/tables/position_diagnostics.csv). Pilot DMSO same-position
+cross-line cosine: raw 0.241, all-well polish 0.169, control-only polish 0.091, all-well plus local 5x5
+0.174; within A549 plate halves 0.600 / 0.494 / 0.257 / 0.521. Compounds: near-position mismatches
+(same row or column) against far mismatches 0.078 vs 0.012 raw, 0.032 vs 0.010 after control polish.
+JUMP deep sources: within-source split half (fixed layout) 0.846 raw, 0.814 all-well, 0.713 control-only;
+between sources (different layouts) 0.388 raw, 0.511 all-well (the all-well polish subtracts compound-
+correlated row and column content and thereby denoises an arm it should not touch), 0.386 control-only
+(unchanged, as it must be). Decision: control-only polish is the primary correction (ADR-004 revised);
+the all-well polish is reported as a sensitivity. Its cost: estimates from four control wells per row are
+noisy, so within-source ceilings fall (JUMP 0.67 to 0.35) and every noise-corrected value is less
+precise; the floor drops 24 to 35 of 227 compounds (reported).
+Stage A (control polish): compounds 37% (24 h) and 35% (48 h) match (chance 5%), cosine 0.19;
+count-matched 32% and 27%; count-residualised 14% and 13%; activity Spearman 0.72, partial on count
+0.48 to 0.61. CRISPR gene level 15% and 14%. Target expression: Spearman 0.15 (p = 0.02) and 0.20
+(p = 0.002) at 24 and 48 h; dichotomised not significant. Mechanism ordering unchanged.
+Site versus line (control polish). Full depth: S_site 0.13 (without source_9 0.17), S_line 0.21, both
+0.045; matching site 31%, line 36%; paired difference line minus site +0.03 (0.01 to 0.06), without
+source_9 -0.01 (-0.03 to 0.03); bootstrap over sources 0.08 to 0.21. Depth-matched (4 plates per source,
+same 227 compounds): S_site 0.07, line 0.21; matching 27% vs 36%; difference +0.06 (0.03 to 0.09),
+without source_9 +0.02 (0.002 to 0.07). Under the all-well polish (C11) the sign was the opposite.
+Verdict: the ordering of the laboratory and cell-line effects is not determined by these data; what is
+robust is that each change removes most of the signal (both arms at 26 to 36% matching against
+within-context ceilings), and that both together remove more: noise-corrected 0.10 against 0.26 and
+0.40, consistent with multiplicative composition (paired difference from the product +0.007, -0.02 to
+0.04; from the minimum -0.09, -0.12 to -0.05, so the minimum model is rejected).
+EU-OS (control polish, column effects not identifiable because DMSO occupies only columns 23 and 24):
+identity matching line 11% vs site 26% (raw 15% vs 26%; all-well 17% vs 41%); cosines are not
+comparable across polish modes. The sites share one plate map and E_site concordance sits at the within-
+site ceiling, so EU-OS speaks to "line versus site inside one consortium with one plate set" only; by
+identity matching the line change costs more than the site change in every polish mode.
+Guide level (control polish): same guide 0.13, other guide 0.02 to 0.04, near-position mismatches 0.02,
+far mismatches 0.00; H16 difference 0.10 to 0.14 with CIs above zero. The guide-specific transfer is not
+explained by residual position structure (0.02) and stands.
+Prediction (control polish, criterion rank <= 21 of about 407, chance 5.2%): copy 16%, mean 5%, 1-NN 44%,
+5-NN 41%, ridge 34%, PLS 30%, network 43%, position-only 12%, shuffled pairs 5%; HepG2 split-half ceiling
+on the same held-out sets 52% (55% strong subset). Network minus copy +27 (25 to 29), minus ridge +8 (7 to
+10), minus position-only +31, minus shuffled +38. A nearest neighbour in U2OS space is as good as the
+network: the learnable map is largely "look up the most similar bridge compound". Conformal, calibrated
+on a scaffold-blocked fold the predictor never saw, compound-specific score: coverage 89% at the 90%
+level; median lower bound on cosine 0.57 (IQR 0.38 to 0.68); by distance tercile 0.71, 0.58, 0.27 with
+coverage 85, 88, 94%.
+Multi-context zero-shot (four HepG2 sites, train on three, hold one out): copy 13 to 15%, zero-shot
+21 to 25%, in-context 42 to 57%; the four descriptors are nearly identical (HepG2 everywhere), so the
+descriptor cannot be tested there (own minus wrong -3 to +1 points). Pilot A549 as a new line and a new
+data set: copy 34%, zero-shot 8%. Verdict: cross-site transfer of a learned map within one line works
+partly; transfer to a new line through a basal descriptor is untested by the available designs and
+fails across the data-set boundary.
+Simulator additions: S6 (compound-position confounded layout, structured artefact): raw 0.68, all-well
+polish 0.48, control polish 0.61 against a planted 0.5 (noise-corrected 0.77 / 0.61 / 0.74, bias factor
+about 1.18 from S1); the all-well polish lands nearer the planted value in this scenario, so over-removal
+by compound structure is not reproduced there; the real-data JUMP calibration above is the decisive
+evidence for preferring the control-only polish. S7 (monotone warp plus mixing): identity matching is
+insensitive to a monotone warp, so the simulated laboratory effect remains milder than the real one.
+Harmonisation (control polish, one criterion, ceilings per fold on held-out compounds): none 33%, Harmony
+36%, sphering (pre-named eps 0.1) 41%, Procrustes 41%, contrastive 77% (bootstrap over laboratories 62
+to 96%); ceiling in raw features 59% (median over sources), in the aligner's own space 98% (0.84 to 1.00
+over sources). H12 pre-named: contrastive minus Harmony +41 (38 to 44); line pair, Procrustes minus
+Harmony +9 (2 to 15); both changed, +2 (-1 to 4). Simulator with Spearman-Brown implemented: planted 0.3,
+0.6, 0.9 recovered as 0.30, 0.59, 0.87 (C9.7 now genuinely fixed; the earlier 1.18 factor was the
+uncorrected statistic).

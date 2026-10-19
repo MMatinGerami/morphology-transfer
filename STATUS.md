@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-10-19
+Last updated: 2026-10-19 (after the second review)
 
 ## Achieved
 
@@ -22,22 +22,25 @@ Last updated: 2026-10-19
   response and laboratory effects, scoring the project's statistics against known truth.
 - Manuscript draft (paper/main.tex, builds with latexmk) whose 80 numbers are generated from the committed result tables by scripts/50_paper_numbers.py.
 
-## Main findings (position-corrected)
+## Main findings (control-only position correction, one matching criterion)
 
-- Inside one laboratory about a third of compounds and a fifth of knockouts keep their signature across a
-  cell-line change; most of that is proliferation-related morphology (13% remain after regressing on cell
-  count); knockout transfer is guide-specific.
-- A cell-line change costs at least as much as a laboratory change on the same compounds and features
-  (0.23 vs 0.26 cosine; 35% vs 43% matching), and clearly more within a consortium sharing one protocol
-  (17% vs 41%); the two losses compound multiplicatively.
+- Inside one laboratory about a third of compounds keep their signature across a cell-line change
+  (37% and 35% at 24 and 48 h); most of that is proliferation-related morphology (13 to 14% after
+  regressing on cell count, not separable from the residual layout signal); knockout transfer is
+  reagent-specific (same guide 0.13, other guide 0.02 to 0.04, position null 0.02).
+- A laboratory change and a cell-line change each remove most of the signal (27% and 36% matching on
+  the same 227 compounds, depth-matched) and compose multiplicatively; which is larger is not determined
+  (the sign flips between defensible corrections) and no ordering is claimed.
 - Across public datasets compound identity is near chance (8 to 13%) while activity transfers
-  (Spearman 0.45 to 0.49).
-- Bridge-compound contrastive alignment recovers the laboratory loss on unseen compounds (43% to 73%,
-  ceiling 71%; Harmony 42%) but not the line loss (17% to 19% when both change).
-- A network trained on 2,444 compound pairs predicts the other line's signature better than copying
-  (35% vs 21%, ceiling 71%) with errors ranked by nearest-neighbour distance and conformal coverage at the
-  nominal level; the same model does not transfer to a line never seen (11% vs 31%), and 200 pairs are
-  not enough.
+  (Spearman 0.43 to 0.49).
+- A bridge plate with a supervised contrastive aligner recovers a large part of the laboratory loss on
+  held-out compounds (33% to 77%, pre-named gain over Harmony +41, 38 to 44; bootstrap over laboratories
+  62 to 96%), partly across the line change in one laboratory, and little when both change.
+- A learned map, or a nearest neighbour, predicts the other line far better than copying (43 to 44% vs
+  16%, ceiling 52%), beats position-only (12%) and shuffled-pair (5%) controls, and carries a scaffold-
+  blocked conformal bound (median 0.57, coverage 89%). Across HepG2 sites a map trained on three sites
+  transfers to the fourth (21 to 25% vs 13 to 15%); to a new line in a new data set it does not (8% vs
+  34%), and the basal descriptor is untested by the available designs.
 
 ## Not achieved, or open
 

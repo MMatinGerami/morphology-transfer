@@ -39,3 +39,24 @@ coverage is tested on held-out folds. Rationale: a predictor must beat the two t
 it is guessing.
 
 ADR-010 (2026-10-19). The simulator shares no code with the statistics library; agreement is a test.
+
+ADR-004 (revised 2026-10-19). Position effects are removed by per-plate row and column effects estimated
+from control (DMSO) wells only. Rationale: the second review showed that medians over all wells subtract
+compound-correlated content; on JUMP the control-only estimate leaves cross-layout comparisons unchanged
+(0.388 to 0.386) where the all-well estimate inflated them (to 0.511), and it removes the pilot's same-
+position DMSO artefact better (0.24 to 0.09 against 0.17). The all-well polish is kept as a sensitivity.
+Cost: noisier ceilings. Where controls occupy too few columns (EU-OPENSCREEN), column effects are not
+identifiable and this is stated.
+
+ADR-011 (2026-10-19). One matching criterion everywhere: a perturbation matches across contexts when the
+rank of its true counterpart among the candidate set is at most ceil(0.05 n); the realised chance level
+(ceil(0.05 n) / n) is printed with every fraction. Rationale: the earlier p < 0.05 rule meant rank 1 or 2
+of 57 in one table and rank 11 of 227 in another.
+
+ADR-012 (2026-10-19). Ceilings for a method are computed in that method's own representation, per fold,
+on held-out compounds only, with the range over sources reported. Rationale: a supervised projection can
+exceed a raw-feature ceiling by denoising, so the raw ceiling does not bound it.
+
+ADR-013 (2026-10-19). The ordering of the laboratory and cell-line effects is reported as undetermined
+when it changes sign between defensible corrections (it did: all-well versus control-only polish). The
+robust statements are the magnitudes of each loss and the composition of the two.

@@ -262,6 +262,7 @@ def main():
     transformed["U3_harmony"] = (h, [c for c in h.columns if c.startswith("H_")])
 
     results = []
+    ceil_contrastive = []
     n_folds = 2 if args.quick else 5
     for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         train_ids, test_ids = ids_all[train], ids_all[test]
@@ -311,6 +312,30 @@ def main():
         c = s3_contrastive(wells, feats, set(train_ids), quick=args.quick)
         cf = [x for x in c.columns if x.startswith("C_")]
         cons_c = consensus_by_source(c, cf)
+        # representation-matched ceiling: split-half inside each source, in this fold's contrastive space,
+        # on the held-out compounds only (the encoder never saw them as labelled pairs)
+        rng_cf = np.random.default_rng(SEED + fold)
+        for src, g in c.groupby("Metadata_Source"):
+            t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
+            plates = np.unique(t.Metadata_Plate)
+            if len(plates) < 2:
+                continue
+            half = set(rng_cf.permutation(plates)[: len(plates) // 2])
+            m = t.Metadata_Plate.isin(half).to_numpy()
+            r = cc.cross_context(
+                *cc.consensus(t[m][cf].to_numpy(), t[m].Metadata_ik14.to_numpy()),
+                *cc.consensus(t[~m][cf].to_numpy(), t[~m].Metadata_ik14.to_numpy()),
+            )
+            kf, _ = cc.match_rule(len(r))
+            ceil_contrastive.append(
+                {
+                    "fold": fold,
+                    "source": src,
+                    "space": "contrastive_64d_heldout",
+                    "fraction_matched": float((r.rank_a_to_b <= kf).mean()),
+                    "n": len(r),
+                }
+            )
         for pt, sa, sb in (
             ("lab", jump_sources, jump_sources),
             ("lab_x_line", ["pilot_A549"], jump_sources),
@@ -459,32 +484,8 @@ def main():
     # C9.13: within-source matching ceiling on the same test folds (split-half inside each source, test compounds only)
     ceil_fold = []
     rng3 = np.random.default_rng(SEED)
-    # representation-matched ceiling for the contrastive aligner: split-half inside each source in its 64-d space
-    c_last = s3_contrastive(wells, feats, set(ids_all), quick=args.quick)
-    cf_last = [x for x in c_last.columns if x.startswith("C_")]
     for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         test_ids = ids_all[test]
-        for src, g in c_last.groupby("Metadata_Source"):
-            t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
-            plates = np.unique(t.Metadata_Plate)
-            if len(plates) < 2:
-                continue
-            half = set(rng3.permutation(plates)[: len(plates) // 2])
-            m = t.Metadata_Plate.isin(half).to_numpy()
-            r = cc.cross_context(
-                *cc.consensus(t[m][cf_last].to_numpy(), t[m].Metadata_ik14.to_numpy()),
-                *cc.consensus(t[~m][cf_last].to_numpy(), t[~m].Metadata_ik14.to_numpy()),
-            )
-            kf, _ = cc.match_rule(len(r))
-            ceil_fold.append(
-                {
-                    "fold": fold,
-                    "source": src,
-                    "space": "contrastive_64d",
-                    "fraction_matched": float((r.rank_a_to_b <= kf).mean()),
-                    "n": len(r),
-                }
-            )
         for src, g in wells.groupby("Metadata_Source"):
             t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
             plates = np.unique(t.Metadata_Plate)
@@ -505,7 +506,7 @@ def main():
                     "n": len(r),
                 }
             )
-    ceil_fold = pd.DataFrame(ceil_fold)
+    ceil_fold = pd.DataFrame(ceil_fold + ceil_contrastive)
     ceil_fold.to_csv(TABLES / f"stage_c_harmonisation_ceiling_test_folds{tag}.csv", index=False)
     print(
         f"within-source matching ceiling on test folds: fraction p<0.05 median {ceil_fold['fraction_p<0.05'].median():.3f}, top-10 {ceil_fold.top10.median():.3f} (candidates about {ceil_fold.n.median():.0f})"

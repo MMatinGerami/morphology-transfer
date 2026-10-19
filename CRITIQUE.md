@@ -71,3 +71,36 @@ dye anomalies handled by sensitivity rather than channel removal; keyword mechan
    effects and additive artefacts that the statistics do not model.
 3. Recorded: a toxicity axis alone inflates matched cosine but not identity in the simulator, whereas in
    the pilot count matching changed identity too; the real count effect is richer than one direction.
+
+## Phase 6 (second independent review), 2026-10-19
+
+The reviewer found 18 problems in the corrected project (prereg E1). The ones that changed conclusions:
+1. The all-well median polish subtracted compound-correlated content and biased the two arms of the
+   line-versus-laboratory comparison in opposite directions. Fixed by a control-well-only estimate,
+   calibrated on JUMP (ADR-004 revised). The ordering claim is withdrawn: its sign depends on the
+   correction (ADR-013).
+2. The pilot position diagnostic had no code path; the local-median claim was unrun. Fixed: scripts/07
+   writes every diagnostic to a table.
+3. Spearman-Brown was claimed and not implemented. Fixed with a test; all noise-corrected values
+   recomputed; the simulator's 1.18 bias is now stated with them.
+4. "73% at ceiling 71%" compared different representations and candidate pools. Fixed: ceilings per
+   fold in the method's own space on held-out compounds (ADR-012); one criterion (ADR-011).
+5. Guide-level knockouts versus the same-well artefact. Tested with a position-structured null: near-
+   position mismatches 0.02 against same-guide 0.13; the claim stands under the control polish.
+6. Conformal circular and vacuous. Fixed: scaffold-blocked calibration fold, compound-specific score,
+   bound printed (median 0.57, coverage 89%).
+7. Predictor without controls. Fixed: shuffled pairings (5%, chance), position-only predictor (12%),
+   mismatched cosines, subset ceiling, pre-named primary; and the honest observation that a nearest
+   neighbour matches the network.
+8. Zero-shot descriptor constant. Fixed with a four-context design; the descriptors turned out nearly
+   identical across HepG2 sites, so the descriptor remains untested and the result is stated as such.
+9. EU-OS: no site ceiling, least reliable U2OS arm, shared plate map, unidentifiable column effects.
+   Reframed as "line versus site inside one consortium"; identity matching reported under three polish
+   modes.
+10. Depth mismatch. Fixed: JUMP sources subsampled to four plates for every cross-arm statement.
+11. Multiplicativity untested. Fixed: paired tests against the product and the minimum.
+12. Simulator S5 tautological. Replaced by S7 (warp plus mixing, low-rank features) and S6 (confounded
+    layout); their limits recorded.
+13. Numerical errors in README. Corrected in the rewrite.
+Recorded as limitations: a nearest-neighbour map is as good as the network; the descriptor for a new
+line is untested; the simulated laboratory effect is milder than the real one.

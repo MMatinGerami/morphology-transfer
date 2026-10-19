@@ -96,6 +96,12 @@ def main() -> None:
                     "gene": genes[i],
                     "expressed_both": genes[i] in expressed_both,
                     "cross_line_same_guide": S_cross[i, i],
+                    "near_position_mismatch_cosine": float(S_cross[i, near[i] & ~same_gene[i]].mean())
+                    if (near[i] & ~same_gene[i]).any()
+                    else np.nan,
+                    "far_position_mismatch_cosine": float(
+                        S_cross[i, ~near[i] & ~same_gene[i] & (np.arange(len(common)) != i)].mean()
+                    ),
                     "cross_line_other_guide": S_cross[i, other] if other is not None else np.nan,
                     "within_A549_same_guide_ceiling": float(ceil["A549"].get(g, np.nan)),
                     "within_U2OS_same_guide_ceiling": float(ceil["U2OS"].get(g, np.nan)),
@@ -125,6 +131,8 @@ def main() -> None:
                     "time_h": t,
                     "subset": label,
                     "n_guides": len(d),
+                    "near_position_mismatch_cosine_median": float(d.near_position_mismatch_cosine.median()),
+                    "far_position_mismatch_cosine_median": float(d.far_position_mismatch_cosine.median()),
                     "within_line_same_guide_ceiling_median": float(
                         pd.concat(
                             [d.within_A549_same_guide_ceiling, d.within_U2OS_same_guide_ceiling]

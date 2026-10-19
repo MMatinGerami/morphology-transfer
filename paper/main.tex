@@ -12,196 +12,152 @@
 \title{How much of a cell's morphological response to a perturbation belongs to the perturbation?\\
 \large Cell line, laboratory and plate position in Cell Painting, measured on the same compounds}
 \author{Matin Gerami\\ Universit\'e d'\'Evry Paris-Saclay}
-\date{Draft, 19 October 2026}
+\date{Draft, 19 October 2026 (after two independent reviews)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Image-based profiling now exists at atlas scale, but the largest public atlas, JUMP-CP, was produced in one
-cell line. Whether its signatures can be reused in other cell models depends on how much of a perturbation's
-morphological signature belongs to the perturbation and how much to the cell, and on how that loss compares
-with the loss from measuring in a different laboratory. We measured both on the same compounds, the same named
-CellProfiler features and the same statistic, each against its replicate ceiling and a mismatched-pair null,
-after removing plate-position artefacts that inflate every comparison in which compounds share a layout.
-Inside one laboratory about a third of compounds (\pilotMatchFourEight{} at 48 h) keep their signature across a
-change from A549 to U2OS, mostly through proliferation-related morphology (\pilotMatchResidFourEight{} after
-regressing every feature on cell count). A change of cell line costs at least as much as a change of
-laboratory (median cosine \lineCos{} versus \siteCos{} across eleven JUMP laboratories; \lineMatch{} versus
-\siteMatch{} of compounds matching beyond chance) and more within a consortium sharing one protocol
-(\euLine{} versus \euSite{} in EU-OPENSCREEN); the two losses compound multiplicatively. Across public
-datasets compound identity is close to chance (\bJumpLincs{}, \bJumpRxrx{}) while activity transfers
-(Spearman \bActivityLincs{}, \bActivityRxrx{}). A bridge plate of shared compounds with a contrastive alignment
-recovers the laboratory loss on compounds it never saw (\hNoneLab{} to \hContrastiveLab{}, ceiling
-\hCeiling{}; Harmony \hHarmonyLab{}) but not the line loss (\hNoneBoth{} to \hProcrustesBoth{}). A network
-trained on \nPredCompounds{} compound pairs predicts the other line's signature better than copying
-(\predMlp{} versus \predCopy{}, ceiling \predCeiling{}) with errors ranked by nearest-neighbour distance
-(Spearman \predKnnRho{}) and conformal coverage of \predCoverage{}; it does not transfer to a line never seen
-(\zeroShot{} versus \zeroCopy{}). Knockout transfer is guide-specific (same guide \guideSame{}, other guide of
-the same gene \guideOther{}). What a cell line does to a signature is biology that has to be predicted, and
-predicting it needs several lines with thousands of shared compounds.
+Image-based profiling exists at atlas scale, but the largest public atlas, JUMP-CP, was produced in one cell
+line. Reusing it elsewhere requires knowing how much of a perturbation's morphological signature belongs to
+the perturbation and how much to the cell, and how that loss compares with the loss from measuring in another
+laboratory. We measured both on the same compounds, the same named CellProfiler features and one statistic
+(the true counterpart ranks within the top 5\% of candidates), each against its replicate ceiling, after
+removing plate-position artefacts with a correction estimated from control wells and calibrated on data where
+layouts are known to differ. Inside one laboratory about a third of compounds (\pilotMatchFourEight{} at 48 h)
+keep their signature across a change from A549 to U2OS, mostly through proliferation-related morphology
+(\pilotMatchResidFourEight{} after regressing every feature on cell count). A change of laboratory removes a
+comparable share (\siteMatch{} against \lineMatch{} matching on the same \nCompoundsSiteLine{} compounds,
+laboratories subsampled to the pilot's depth); which loss is larger changes sign between defensible
+corrections and is not claimed; the two losses compose multiplicatively (joint noise-corrected \ncBoth{},
+product \ncProduct{}). Across public datasets compound identity is near chance (\bJumpLincs{}, \bJumpRxrx{})
+while activity transfers (Spearman \bActivityLincs{}, \bActivityRxrx{}). A bridge plate of shared compounds
+with a supervised contrastive alignment recovers most of the laboratory loss on compounds it never saw
+(\hNoneLab{} to \hContrastiveLab{}, against a within-laboratory ceiling of \hCeiling{} in its own
+representation; Harmony \hHarmonyLab{}) and much less when the cell line changes too (\hNoneBoth{} to
+\hProcrustesBoth{}). A network trained on \nPredCompounds{} compound pairs predicts the other line's signature
+far better than copying (\predMlp{} versus \predCopy{}, ceiling \predCeiling{}), beats position-only
+(\predPosition{}) and shuffled-pair (\predShuffled{}) controls, and carries a scaffold-blocked conformal bound
+(median \predBound{}, coverage \predCoverage{}); a nearest neighbour does as well (\predKnn{}), and the map
+does not transfer to a line in a new data set (\zeroShot{} versus \zeroCopy{}). Knockout transfer is
+reagent-specific (same guide \guideSame{}, other guide of the same gene \guideOther{}).
 \end{abstract}
 
 \section{Introduction}
 
-Cell Painting stains six cellular compartments and summarises each well by thousands of morphological
-features; a perturbation's signature is the displacement of those features from the plate's controls. The
-JUMP Cell Painting consortium profiled about 116,000 compounds and 16,000 genetic perturbations in one
-osteosarcoma line, U2OS, across twelve laboratories, and the atlas is now used to select compounds, infer
-mechanisms and train representation models. Every such use outside U2OS assumes that a signature measured
-in one line says something about another. The pilot study of the consortium profiled the same compounds
-and genetic reagents in A549 and U2OS and analysed each line separately, warning that same-position plate
-layouts inflate replicate retrieval. Batch-correction methods were benchmarked across JUMP laboratories by
-Arevalo and colleagues; dose dependence of Cell Painting and the low agreement between independent Cell
-Painting datasets were described by Way and colleagues and by Haghighi and colleagues; cell-line and site
-differences were described by Lejal and colleagues and, for EU-OPENSCREEN, by Wolff and colleagues. What has
-not been done is to measure, on the same compounds and the same named features, how much of a signature
-survives a change of cell line, how that compares with a change of laboratory or of year, and whether what
-is lost can be corrected or must be predicted.
-
-We ask three questions. First, inside one laboratory, what fraction of perturbations keep their signature
-across a change of cell line, and what carries the part that is kept? Second, how large is that loss
-compared with the loss from a change of laboratory, measured on identical compounds and features, with
-plate-position artefacts removed? Third, can the losses be recovered: does a bridge plate of shared
-compounds remove the laboratory loss on compounds the aligner never saw, and can a model predict a
-compound's signature in another line, with a confidence that holds up?
+Cell Painting summarises each well by thousands of morphological features, and a perturbation's signature is
+its displacement from the plate's controls. The JUMP consortium profiled about 116,000 compounds and 16,000
+genetic reagents in one osteosarcoma line, U2OS, across twelve laboratories. Every use of that atlas outside
+U2OS assumes that a signature measured in one line carries over to another. The consortium's pilot profiled
+the same reagents in A549 and U2OS, analysed each line separately, and warned that same-position layouts
+inflate replicate retrieval. Arevalo and colleagues benchmarked label-free batch correction across JUMP
+laboratories; Way, Haghighi, Lejal and Wolff and their colleagues described dose, cross-dataset, cell-line and
+site differences. What has not been done is to measure, on the same compounds and features and with one
+statistic, how much of a signature survives a change of cell line, how that compares with a change of
+laboratory, and whether what is lost can be corrected or must be predicted. Two independent reviews of
+earlier versions of this work found that a shared plate layout had inflated the shared-layout comparisons;
+the present version carries the corrections they demanded and records them.
 
 \section{Results}
 
-\subsection{Plate position inflates every comparison in which compounds share a layout}
+\subsection{Plate position, measured and corrected}
 
-In the JUMP pilot and in EU-OPENSCREEN every compound occupies the same well on every plate, in both cell
-lines and at every site. DMSO wells at the same position in the two pilot lines have median cosine 0.24
-against a mismatched-position null of 0.00, with 30\% of positions matching beyond chance; across plates
-within one line the same statistic is 0.60. A per-plate median polish of row and column effects reduces the
-cross-line DMSO value to 0.17; a local 5\,$\times$\,5 median does not reduce it further. Before polishing,
-the pilot's compound transfer read \pilotMatchRawFourEight{} and knockout retrieval \pilotCrisprTopTenRaw{};
-after, \pilotMatchFourEight{} and \pilotCrisprTopTen{}. The JUMP production laboratories randomise layouts,
-so the laboratory effect is free of this confound. Every shared-layout number below is position-corrected,
-and the residual of 0.17 is reported as an upper bound on what remains.
+In the pilot and in EU-OPENSCREEN every compound occupies the same well on every plate, in both lines and at
+every site; each JUMP laboratory uses one layout, different between laboratories. DMSO wells at the same
+position in the two pilot lines agree with median cosine \dmsoRaw{}; row-and-column effects estimated from
+all wells reduce that to \dmsoPolishAll{}, estimated from control wells only to \dmsoPolishCtrl{}. On the
+four deepest JUMP laboratories, where layouts differ between laboratories, the all-well estimate changes
+the between-laboratory cosine from \jumpBetweenRaw{} to \jumpBetweenAll{}, because medians over treated
+wells carry compound content, while the control-well estimate leaves it at \jumpBetweenCtrl{}. The
+control-well correction is therefore used throughout, and the all-well one is kept as a sensitivity.
 
-\subsection{Inside one laboratory, a third of compounds keep their signature across a cell-line change, mostly through proliferation-related morphology}
+\subsection{Inside one laboratory, a third of compounds keep their signature across a cell-line change}
 
-In the pilot (302 compounds, 160 CRISPR knockouts, 175 ORFs; A549 and U2OS; one laboratory),
-\pilotMatchTwoFour{} of compounds at 24 h and \pilotMatchFourEight{} at 48 h match their own signature in the
-other line beyond the mismatched-pair null (chance 5\%), with median cosine \pilotCosFourEight{} at 48 h
-against within-line replicate ceilings of 0.55 to 0.84. Restricting to compounds whose relative cell count
-lies within 0.7 to 1.3 in both lines gives \pilotMatchCountFourEight{}; regressing every feature on the
-cell-count proxy within plate leaves \pilotMatchResidFourEight{}. Cell loss is the strongest single
-predictor of transfer (Spearman of the cross-line cosine with the count deviation 0.33 to 0.40), and the
-classes that transfer are the antiproliferative ones: tubulin binders 4 of 4, mitotic kinase inhibitors 4 of
-7, receptor tyrosine kinase inhibitors 7 of 12, against GPCR ligands 17 of 60 and ion-channel ligands 6 of
-25. The strength of a compound's effect transfers with Spearman \pilotActivityRhoFourEight{} (partialled on
-cell count \pilotActivityPartialFourEight{}). Target expression in the less-expressing line correlates
-weakly with transfer (Spearman 0.17 at 48 h). The time effect inside a line (24 h against 48 h, cosine 0.6)
-is smaller than the line effect.
+In the pilot, \pilotMatchTwoFour{} of compounds at 24 h and \pilotMatchFourEight{} at 48 h match their own
+signature in the other line (chance 5\%), median cosine \pilotCosFourEight{}. Compounds with little cell
+loss in both lines give \pilotMatchCountFourEight{}; regressing every feature on the cell-count proxy
+within plate leaves \pilotMatchResidFourEight{}, which is not separable from the residual same-position
+signal in this design. Tubulin binders, mitotic and receptor tyrosine kinase inhibitors transfer; receptor
+and channel ligands do not. The strength of a compound's effect transfers with Spearman
+\pilotActivityRhoFourEight{} (partialled on cell count \pilotActivityPartialFourEight{}). At the guide
+level, the same CRISPR reagent transfers (cosine \guideSame{}, within-line ceiling \guideWithin{}) while a
+different reagent against the same gene does not (\guideOther{}; difference \guideDiff{}), mismatched
+reagents in the same row or column score 0.02, copy number is unrelated, and knockouts of genes essential
+in both lines transfer twice as well: the transferable part of a knockout signature is reagent-specific
+plus proliferation arrest.
 
-Knockouts share a line-wide generic response (mismatched-pair cosine 0.23 to 0.41 within a line). After its
-removal, \pilotCrisprMatch{} of knockouts match across lines at the gene level. At the guide level, the
-same guide transfers (cosine \guideSame{}, half of its within-line ceiling of \guideWithin{}) while a
-different guide against the same gene does not (\guideOther{}; difference \guideDiff{}, 95\% interval
-above zero), and two guides of one gene agree only weakly within a line. Copy number of the target locus is
-unrelated to transfer; knockouts of genes essential in both lines transfer twice as well. What crosses a
-line change is therefore the proliferation-arrest response with a guide-specific residue, for knockouts as
-for compounds.
+\subsection{Cell line and laboratory each remove most of the signal; the losses compose}
 
-\subsection{A cell-line change costs at least as much as a laboratory change}
+On the same \nCompoundsSiteLine{} compounds and \nFeaturesSiteLine{} named features, with JUMP
+laboratories subsampled to the pilot's four plates: same laboratory, other line, cosine \lineCos{}
+(noise-corrected \ncLine{}), \lineMatch{} matching; same line, other laboratory, \siteCos{}
+(\ncSite{}), \siteMatch{}; both changes, \bothCos{} (\ncBoth{}). The paired difference line minus
+laboratory is \lineMinusSite{} (\lineMinusSiteNoNine{} without one failed source) under this correction and
+of the opposite sign under the all-well correction; no ordering is claimed. The joint loss equals the
+product of the single losses (paired difference \multProduct{}) and not their minimum (\multMin{}). In
+EU-OPENSCREEN, identity matching for U2OS against HepG2 in one laboratory is \euLine{} against \euSite{}
+for HepG2 across four sites that share one plate set; column effects are not identifiable from its control
+layout, so this comparison is reported as line versus site inside one consortium only. Across the three
+public datasets, \bJumpLincs{} and \bJumpRxrx{} of shared compounds match, activity transfers with
+Spearman \bActivityLincs{} and \bActivityRxrx{}, and a scaffold-blocked ridge map retrieves at chance.
 
-The same \nCompoundsSiteLine{} compounds and \nFeaturesSiteLine{} named features were compared across the
-eleven JUMP laboratories that ran the Target-2 plates in U2OS (randomised layouts), across the two pilot
-lines in one laboratory, and across both. Same line, other laboratory: median cosine \siteCos{}
-(\siteNoNine{} without one failed source, \siteDeep{} among the four sources with twenty or more plates;
-bootstrap over laboratories 0.17 to 0.39), \siteMatch{} matching beyond chance. Same laboratory, other line:
-\lineCos{}, \lineMatch{}. The paired difference line minus laboratory is \lineMinusSite{} (95\% interval
-$-0.09$ to $-0.04$). Both changes together: \bothCos{}, whose noise-corrected value \ncBoth{} equals the
-product of the single effects (\ncProduct{}). The same laboratory one year apart gives \broadYear{}.
+\subsection{A bridge plate recovers the laboratory loss on unseen compounds}
 
-In EU-OPENSCREEN (2,464 compounds, one protocol), U2OS against HepG2 in one laboratory gives \euLine{}
-matching, HepG2 across four laboratories \euSite{} (paired difference \euDiff{}). Within a consortium
-sharing one protocol the line change costs clearly more than the laboratory change.
+With supervised methods fitted on bridge compounds and every method scored on held-out, scaffold-blocked
+compounds: no correction \hNoneLab{}, sphering \hSpheringLab{}, Harmony \hHarmonyLab{}, Procrustes
+\hProcrustesLab{}, contrastive alignment \hContrastiveLab{} (bootstrap over laboratories
+\hContrastiveSrcLo{} to \hContrastiveSrcHi{}), against a within-laboratory ceiling of \hCeiling{}
+(\hCeilingLo{} to \hCeilingHi{} over laboratories) measured in the aligner's own representation on the same
+held-out compounds, and \hCeilingFeat{} in raw features. The pre-named contrast, contrastive against
+Harmony, gains \hGainLab{} points (\hGainLabLo{} to \hGainLabHi{}). Across the line change inside one
+laboratory the methods give \hNoneLine{} to \hProcrustesLine{} (contrastive \hContrastiveLine{}, not
+pre-named for that pair); with laboratory and line changed together, \hNoneBoth{} to \hProcrustesBoth{}.
 
-With 374 named features shared with LINCS and the same 64 compounds, JUMP (U2OS, eleven laboratories)
-against LINCS (A549) gives \cTwoDirect{}; the same line in two laboratories a few years apart
-(pilot A549 against LINCS A549) \cTwoSameLineOtherLab{}; the pilot across lines \cTwoPilotLine{}. Across
-the three public datasets (JUMP, LINCS, RxRx3-core; 632 to 1,294 shared compounds) representational
-similarity, validated on JUMP laboratory pairs where it recovers \bValidation{}, finds \bJumpLincs{} and
-\bJumpRxrx{} of compounds matching beyond chance, while the strength of the response transfers with
-Spearman \bActivityLincs{} and \bActivityRxrx{}; a scaffold-blocked ridge map collapses to the mean
-profile.
+\subsection{Predicting the other line}
 
-\subsection{A bridge plate removes the laboratory loss on unseen compounds, not the line loss}
-
-On the Target-2 panel plus the two pilot lines, five folds over compounds blocked by Bemis-Murcko scaffold,
-supervised methods fitted on the training compounds only and every method scored on held-out compounds:
-no correction \hNoneLab{}, sphering on DMSO \hSpheringLab{}, Harmony \hHarmonyLab{}, orthogonal Procrustes
-\hProcrustesLab{}, contrastive alignment with one linear encoder per laboratory \hContrastiveLab{}
-(bootstrap over laboratories \hContrastiveSrcLo{} to \hContrastiveSrcHi{}), against a within-laboratory
-split-half ceiling on the same test folds of \hCeiling{}. The pre-named contrast, contrastive against
-Harmony, gains \hGainLab{} points (\hGainLabLo{} to \hGainLabHi{}). Across the cell-line change in one
-laboratory the same methods give \hNoneLine{} to \hProcrustesLine{}; with laboratory and line changed
-together, \hNoneBoth{} to \hProcrustesBoth{}. Matched cosine is not a valid criterion for this comparison:
-Harmony raises it to 0.69 while identity matching stays flat, because it pulls laboratories together
-regardless of compound.
-
-\subsection{A learned map predicts the other line better than copying and knows when it is guessing}
-
-In EU-OPENSCREEN (same laboratory, \nPredCompounds{} compounds, U2OS to HepG2, five scaffold-blocked
-folds), copying the U2OS signature retrieves the true HepG2 signature for \predCopy{} of held-out
-compounds, a ridge map for \predRidge{}, and a two-layer network trained with a cosine loss for \predMlp{}
-(\predMlpStrong{} for compounds with a strong U2OS signature), against a HepG2 split-half ceiling of
-\predCeiling{}; the network's gain over copying is \predGain{} points. Its errors are ranked by the distance
-to the nearest training compound in U2OS space (Spearman \predKnnRho{}) and by the disagreement among
-eleven laboratories' U2OS signatures for the Target compounds (0.30). Split-conformal lower bounds on the
-cosine to truth at the 90\% level cover \predCoverage{} of held-out compounds (88 to 93\% within distance
-terciles). The same network trained on U2OS to HepG2 and applied to A549 through a basal-state descriptor
-falls to \zeroShot{} against \zeroCopy{} for copying, and a network trained on the pilot's own 200 A549
-pairs reaches only \zeroInContext{} (ceiling \zeroCeiling{}): the line-specific map is learnable with
-thousands of paired compounds and does not yet transfer between line pairs.
-
-\subsection{The statistics against known truth}
-
-A simulator plants a cross-line transfer, a position artefact, a toxicity axis, a generic response and a
-laboratory feature mixing. Planted transfer of 0, 0.3, 0.6 and 0.9 is recovered as 0.00, 0.36, 0.71 and
-1.05 after noise correction, with the null calibrated at chance. A shared-layout artefact raises the matched
-cosine of non-transferring compounds from 0.20 to 0.84; median polish removes its row-and-column part
-(0.62) and not its per-well part; randomised layouts do not inflate identity. Generic removal restores the
-planted value exactly. A laboratory mixing that drops untreated matching to chance is undone by a
-Procrustes map fitted on a bridge half (99\% on the other half).
+In EU-OPENSCREEN (U2OS to HepG2, \nPredCompounds{} held-out compounds, chance \predChance{}): copying the
+U2OS signature \predCopy{}, ridge \predRidge{}, nearest neighbour \predKnn{}, network \predMlp{}, against
+a HepG2 split-half ceiling of \predCeiling{} on the same held-out sets; position-only \predPosition{} and
+shuffled-pair \predShuffled{} controls. The network's gain over copying is \predGain{} points and over
+ridge \predGainRidge{}; its errors are ranked by the nearest-neighbour distance (Spearman \predKnnRho{});
+a conformal lower bound calibrated on a reserved scaffold-blocked fold has median \predBound{} and
+coverage \predCoverage{} at the 90\% level. Across four HepG2 sites, a model trained on three transfers to
+the fourth (\zeroSiteOwn{} against \zeroSiteCopy{} copying, \zeroSiteInContext{} in context); applied to
+the pilot's A549, a new line in a new data set, it gives \zeroShot{} against \zeroCopy{}.
 
 \section{Discussion}
 
-The result that matters for reuse of single-line atlases is not an ordering but a magnitude: on identical
-compounds and features, a cell-line change removes as much of a compound's signature as moving the assay to
-another laboratory, and more when the laboratories share a protocol. The part that survives is mostly the
-morphology of arrested proliferation, so the atlas ports best exactly where it is least informative about
-mechanism. The laboratory loss is a measurement problem with a measurement solution, a bridge plate; the
-line loss is not, and the model that predicts it needs paired data at a scale that only one public set
-(EU-OPENSCREEN) currently provides for one line pair. Limitations: a residual shared-layout signal bounds
-the pilot and EU-OPENSCREEN numbers; the 302 Target compounds were chosen for activity in U2OS; RxRx3's
-time point is unknown; the count-independent part of transfer is small and unexplained; the guide-specific
-part of knockout transfer is unexplained; nothing here was tested prospectively.
+The magnitudes are the result: a change of cell line and a change of laboratory each remove most of a
+compound's morphological identity, their losses compose multiplicatively, and the part that survives a line
+change is mostly the morphology of arrested proliferation. Which loss is larger is not decided by these
+data, because the answer changes with the plate-position correction, and we say so. The laboratory loss is
+a measurement problem with a measurement solution, a bridge plate; the line loss is partly predictable from
+the other line's signature with a learned map or a nearest neighbour, and not yet from a basal descriptor
+of a line never seen. Limitations: a residual same-position signal bounds the pilot results; the 302
+Target compounds were chosen for activity in U2OS; EU-OPENSCREEN's control layout prevents column
+correction; nothing was tested prospectively.
 
 \section{Methods}
 
-Profiles are the published well-level CellProfiler features (JUMP pilot: the authors' per-batch selected
-set, with the unselected variant as a sensitivity check; JUMP Target-2 plates: raw per-plate profiles;
-LINCS: normalised to DMSO; EU-OPENSCREEN: aggregated profiles; RxRx3-core: OpenPhenom embeddings),
-robust-standardised per plate on DMSO wells (median, MAD), clipped at $|z| \le 50$, then corrected for plate
-position by Tukey median polish of rows and columns per plate and feature. Compounds are matched by InChIKey
-connectivity layer. A perturbation's consensus is the median over its wells; the replicate ceiling is the
-split-half cosine between plate halves (twenty splits), Spearman-Brown corrected before noise correction.
-The mismatched-pair null for perturbation $i$ is the set of cosines between $i$ in one context and every
-other perturbation in the other; a perturbation matches when fewer than 5\% of these exceed its own cosine.
-Representational similarity represents each compound by its cosines to all other shared compounds and
-compares contexts by Spearman correlation. Confidence intervals are percentile bootstraps over
-perturbations, blocked by scaffold; laboratory-level claims are also bootstrapped over laboratories.
-Harmonisation methods: per-source standardisation, PCA whitening on DMSO wells, Harmony (source as batch),
-orthogonal Procrustes and ridge to a reference source, and a supervised contrastive alignment (one linear
-encoder per source, positives are wells of the same training compound in different sources, same-source
-replicates masked from negatives, 30 epochs). Prediction models: copy, mean profile, $k$-nearest
-neighbours, ridge, PLS, and a two-layer network (256 hidden units, GELU, dropout 0.1, cosine loss, early
-stopping on an inner fold); split-conformal lower bounds calibrated on a random half of compounds. The
-simulator shares no code with the statistics. Hypotheses, decision rules and every amendment are in the
-repository's pre-registration file; an independent review and its fixes are recorded in full.
+Profiles: published well-level CellProfiler features (JUMP pilot and Target-2 plates, LINCS,
+EU-OPENSCREEN) and OpenPhenom embeddings (RxRx3-core), robust-standardised per plate on DMSO wells,
+clipped at $|z| \le 50$, then corrected for plate position by row and column effects estimated from the
+DMSO wells of each plate (all-well median polish as sensitivity). Compounds matched by InChIKey
+connectivity layer. Consensus is the median over wells; the replicate ceiling is the split-half cosine
+between plate halves, Spearman-Brown corrected before noise correction; the mismatched-pair null gives
+each perturbation its rank among all candidates, and a perturbation matches when that rank is within the
+top 5\%, with the realised chance level reported. Representational similarity compares contexts with
+different feature spaces. Intervals are percentile bootstraps over perturbations blocked by scaffold, and
+over laboratories for laboratory-level claims; JUMP laboratories are subsampled to four plates for every
+cross-arm statement. Harmonisation: per-source standardisation, sphering on DMSO (pre-named regulariser),
+Harmony, Procrustes and ridge to a reference source, and a supervised contrastive alignment with one linear
+encoder per source, trained on bridge compounds only; ceilings per fold in each method's representation on
+held-out compounds. Prediction: copy, mean, $k$-nearest neighbours, ridge, PLS, a two-layer network with a
+cosine loss and scaffold-blocked early stopping, a position-only predictor and a shuffled-pair control;
+split conformal calibrated on a reserved scaffold-blocked fold with the nonconformity score
+$(1 - \cos) / (d_{\mathrm{NN}} + 0.05)$. A simulator with planted transfer, position artefacts, cell count,
+generic response, compound-position confounding and laboratory mixing scores the statistics against
+known truth; it shares no code with them. Hypotheses, decision rules, both reviews and every amendment are
+in the repository.
 
 \end{document}
