@@ -1,0 +1,11 @@
+fold,pair,space,dmso_same_position_cosine,dmso_same_position_matched,n_positions
+0,pilot_A549|pilot_U2OS,contrastive_64d,0.3701295604155792,0.515625,64
+0,pilot_A549|pilot_U2OS,features,0.10900506427636059,0.25,64
+1,pilot_A549|pilot_U2OS,contrastive_64d,0.40354167426579796,0.65625,64
+1,pilot_A549|pilot_U2OS,features,0.10900506427636059,0.25,64
+2,pilot_A549|pilot_U2OS,contrastive_64d,0.42264447343259837,0.6875,64
+2,pilot_A549|pilot_U2OS,features,0.10900506427636059,0.25,64
+3,pilot_A549|pilot_U2OS,contrastive_64d,0.4307742890743814,0.640625,64
+3,pilot_A549|pilot_U2OS,features,0.10900506427636059,0.25,64
+4,pilot_A549|pilot_U2OS,contrastive_64d,0.37065774073207924,0.546875,64
+4,pilot_A549|pilot_U2OS,features,0.10900506427636059,0.25,64

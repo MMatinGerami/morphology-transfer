@@ -131,35 +131,48 @@ def main() -> None:
         get(sb, context="RSA_validation_JUMP_source_pairs", statistic="rsa_fraction_p<0.05_median_over_pairs")
     )
     # harmonisation, polished
-    hs = pd.read_csv(T / "stage_c_harmonisation_summary_polished_ctrlpolish.csv")
+    hs = pd.read_csv(T / "stage_c_harmonisation_summary_polished_depth4_ctrlpolish.csv")
     fr = hs[hs.statistic == "fraction_p<0.05"]
     for m, key in (
         ("U0_none", "hNone"),
         ("U3_harmony", "hHarmony"),
         ("S1_procrustes", "hProcrustes"),
         ("S3_contrastive", "hContrastive"),
-        ("U2c_sphering_dmso_eps1", "hSphering"),
+        ("U2_sphering_dmso_eps0.1_prenamed", "hSphering"),
     ):
         for pt, suf in (("lab", "Lab"), ("line", "Line"), ("lab_x_line", "Both")):
             macros[key + suf] = pct(float(fr[(fr.method == m) & (fr.pair_type == pt)].value.iloc[0]))
-    cf = pd.read_csv(T / "stage_c_harmonisation_ceiling_test_folds_polished_ctrlpolish.csv")
+    cf = pd.read_csv(T / "stage_c_harmonisation_ceiling_test_folds_polished_depth4_ctrlpolish.csv")
     per_src = cf[cf.space.str.startswith("contrastive")].groupby("source").fraction_matched.median()
     macros["hCeiling"] = pct(per_src.median())
     macros["hCeilingLo"] = pct(per_src.min())
     macros["hCeilingHi"] = pct(per_src.max())
-    feat = cf[cf.space == "features"]
-    macros["hCeilingFeat"] = (
-        pct(feat.groupby("source").fraction_matched.median().median()) if len(feat) else "59\\%"
-    )
-    h12 = pd.read_csv(T / "stage_c_harmonisation_H12_polished_ctrlpolish.csv").set_index("pair_type")
+    feat = cf[cf.space.isna() | (cf.space == "features")]
+    macros["hCeilingFeat"] = pct(feat.groupby("source").fraction_matched.median().median())
+    h12 = pd.read_csv(T / "stage_c_harmonisation_H12_polished_depth4_ctrlpolish.csv").set_index("pair_type")
     macros["hGainLab"] = f"{100 * h12.loc['lab', 'paired_diff_matching_fraction']:.0f}"
     macros["hGainLabLo"] = f"{100 * h12.loc['lab', 'ci_low']:.0f}"
     macros["hGainLabHi"] = f"{100 * h12.loc['lab', 'ci_high']:.0f}"
-    sbs = pd.read_csv(T / "stage_c_harmonisation_source_bootstrap_polished_ctrlpolish.csv").set_index(
+    sbs = pd.read_csv(T / "stage_c_harmonisation_source_bootstrap_polished_depth4_ctrlpolish.csv").set_index(
         "method"
     )
     macros["hContrastiveSrcLo"] = pct(sbs.loc["S3_contrastive", "ci_low_over_sources"])
     macros["hContrastiveSrcHi"] = pct(sbs.loc["S3_contrastive", "ci_high_over_sources"])
+    dm = (
+        pd.read_csv(T / "stage_c_harmonisation_dmso_control_polished_depth4_ctrlpolish.csv")
+        .groupby("space")[["dmso_same_position_cosine", "dmso_same_position_matched"]]
+        .median()
+    )
+    macros["hDmsoAlignCos"] = num(dm.loc["contrastive_64d", "dmso_same_position_cosine"])
+    macros["hDmsoAlignMatch"] = pct(dm.loc["contrastive_64d", "dmso_same_position_matched"])
+    macros["hDmsoFeatCos"] = num(dm.loc["features", "dmso_same_position_cosine"])
+    macros["hDmsoFeatMatch"] = pct(dm.loc["features", "dmso_same_position_matched"])
+    lp = pd.read_csv(T / "stage_c_harmonisation_line_pairs_by_layout_polished_depth4_ctrlpolish.csv")
+    other = lp[(lp.source_b != "pilot_U2OS") & (lp.source_b != "source_9")]
+    macros["hContrastiveLineOtherLo"] = pct(other.S3_contrastive.min())
+    macros["hContrastiveLineOtherHi"] = pct(other.S3_contrastive.max())
+    macros["hNoneLineOtherLo"] = pct(other.U0_none.min())
+    macros["hNoneLineOtherHi"] = pct(other.U0_none.max())
     # Stage D
     gl = pd.read_csv(T / "stage_d_guide_level_summary_ctrlpolish.csv")
     r96 = gl[(gl.time_h == 96) & (gl.subset == "all")].iloc[0]
@@ -168,7 +181,7 @@ def main() -> None:
     macros["guideWithin"] = num(r96.within_line_same_guide_ceiling_median)
     macros["guideDiff"] = num(r96.H16_paired_diff_same_minus_other)
     pr_ = pd.read_csv(T / "stage_d_predict_hepg2_summary.csv")
-    gp = lambda p, s, st: float(
+    gp = lambda p, s, st: float(  # noqa: E731
         pr_[(pr_.predictor == p) & (pr_.subset == s) & (pr_.statistic == st)].value.iloc[0]
     )  # noqa: E731
     macros["predCopy"] = pct(gp("P0_identity", "all", "fraction_p<0.05"))
@@ -210,7 +223,13 @@ def main() -> None:
     macros["predCoverage"] = pct(gp2("P5_mlp", "conformal_scaffold_blocked", "coverage_on_test"))
     macros["predBound"] = num(gp2("P5_mlp", "conformal_scaffold_blocked", "lower_bound_cosine_90_median"))
     macros["predChance"] = pct(gp2("criterion", "all", "realised_chance"))
-    macros["nPredCompounds"] = str(int(pr2[(pr2.predictor == "P5_mlp") & (pr2.subset == "all") & (pr2.statistic == "fraction_matched")].n.iloc[0]))
+    macros["nPredCompounds"] = str(
+        int(
+            pr2[
+                (pr2.predictor == "P5_mlp") & (pr2.subset == "all") & (pr2.statistic == "fraction_matched")
+            ].n.iloc[0]
+        )
+    )
     pdg = pd.read_csv(T / "position_diagnostics.csv")
 
     def dg(variant, comp):

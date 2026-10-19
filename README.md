@@ -1,6 +1,6 @@
 # How much of a cell's morphological response to a perturbation belongs to the perturbation?
 
-**Status (19 October 2026):** four stages on public data, two independent strict reviews, every finding
+**Status (19 October 2026):** four stages on public data, three independent strict reviews, every finding
 of both recorded with its fix in [`prereg/PREREGISTRATION.md`](prereg/PREREGISTRATION.md) (sections C9,
 E1) and [`CRITIQUE.md`](CRITIQUE.md). The pre-registration was written the same day as the analyses, in
 git; it is not independently time-stamped. Every number below is produced by a script and read from
@@ -51,8 +51,11 @@ at every site; in JUMP each laboratory uses one layout, different between labora
 |---|---|---|---|
 | Pilot, A549 vs U2OS | 0.24 | 0.17 | **0.09** |
 | Pilot, A549 plate halves | 0.60 | 0.49 | **0.26** |
-| JUMP deep sources, within source (fixed layout), compounds | 0.85 | 0.81 | 0.71 |
-| JUMP deep sources, between sources (different layouts), compounds | 0.39 | 0.51 | **0.39** |
+
+| Same compound, JUMP deep sources, median cosine | raw | all-well polish | control-only polish |
+|---|---|---|---|
+| Within source (fixed layout) | 0.85 | 0.81 | 0.71 |
+| Between sources (different layouts) | 0.39 | 0.51 | **0.39** |
 
 The all-well polish inflated the between-laboratory comparison from 0.39 to 0.51 because row and column
 medians taken over treated wells carry compound content; the control-only polish leaves that comparison
@@ -70,7 +73,7 @@ Same 227 compounds, same 589 named features, JUMP sources subsampled to the pilo
 | Same compound measured in | Median cosine | Noise-corrected | Matching (chance 5%) |
 |---|---|---|---|
 | Same lab, other line (pilot A549 vs U2OS) | 0.21 (0.18 to 0.26) | 0.40 | 36% (30 to 42) |
-| Same line, other lab (55 JUMP lab pairs) | 0.07 (0.06 to 0.11); 0.10 without the failed source | 0.27 | 27% (24 to 30) |
+| Same line, other lab (55 JUMP laboratory pairs, each scored in both directions) | 0.07 (0.06 to 0.11); 0.10 without the failed source | 0.27 | 27% (24 to 30) |
 | Other lab and other line | 0.04 (0.02 to 0.06) | 0.10 | |
 
 Paired difference line minus laboratory +0.06 (0.03 to 0.09); without the failed source +0.02 (0.002 to
@@ -78,8 +81,8 @@ Paired difference line minus laboratory +0.06 (0.03 to 0.09); without the failed
 under the all-well polish the sign is reversed. The ordering of the two effects is therefore not
 determined by these data, and no claim is made about it. What is robust: each change leaves about a
 quarter to a third of compounds retrievable, and both together leave a tenth of the ceiling, consistent
-with multiplicative composition (paired difference from the product +0.007, -0.02 to 0.04) and not with a
-"minimum of the two" model (-0.09, -0.12 to -0.05).
+with multiplicative composition (paired difference from the product +0.02, -0.004 to 0.04) and not with a
+"minimum of the two" model (-0.09, -0.11 to -0.07).
 
 Inside EU-OPENSCREEN (one consortium, one plate map, column effects not identifiable from its DMSO
 layout), identity matching for U2OS versus HepG2 in one laboratory is 11 to 17% against 26 to 41% for
@@ -100,8 +103,9 @@ Pilot, control polish (`scripts/02`, `03`, `05`, `06`):
 A third of compounds keep their signature across the line change; most of that is proliferation-related
 morphology (after count residualisation 13% remain, against a same-position DMSO matching rate of about
 14% under control polish, so the count-independent remainder is not separable from the residual layout
-signal in this design). Tubulin binders (4 of 4), mitotic kinase inhibitors (5 of 7) and receptor tyrosine
-kinase inhibitors (7 of 12) transfer; GPCR ligands (13 of 60) and ion-channel ligands (6 of 25) do not.
+signal in this design). At 48 h, tubulin binders (4 of 4), mitotic kinase inhibitors (5 of 7) and receptor tyrosine
+kinase inhibitors (7 of 12) transfer; GPCR ligands (13 of 60) and ion-channel ligands (9 of 25) transfer
+less often (at 24 h: 23 of 60 and 7 of 25).
 Cross-line transfer correlates with the expression of the annotated target in the less-expressing line
 (Spearman 0.15 and 0.20 at 24 and 48 h); a dichotomised test is not significant. Curated mechanism
 classes are too small in this 302-compound set to be used (largest class 7). Dropping Mitotracker-channel
@@ -114,42 +118,51 @@ across lines (cosine 0.13; 0.18 for genes expressed in both lines; within-line s
 0.27), a different guide against the same gene does not (0.02 to 0.04), and mismatched guides in the same
 row or column score 0.02, so residual position structure does not explain the gap (same minus other
 +0.10 to +0.14, 95% CIs above zero). Copy number of the target locus is unrelated (Spearman -0.07);
-knockouts of genes essential in both lines transfer twice as well (0.27 vs 0.12). The transferable part
+knockouts of genes essential in both lines transfer twice as well (0.27 vs 0.12; only 7 such genes, CI 0.10 to
+0.34 against 0.09 to 0.15; `stage_d_knockout_essentiality.csv`). The transferable part
 of a knockout signature is reagent-specific plus proliferation arrest, not target biology.
 
 ### 4. Across public datasets identity is near chance, activity transfers
 
 JUMP (U2OS), LINCS (A549), RxRx3-core (HUVEC): 8 to 13% of shared compounds match across datasets by
 representational similarity (validated on JUMP laboratory pairs: 48%), activity strength transfers with
-Spearman 0.43 to 0.49, and a scaffold-blocked ridge map retrieves at 0.010 mAP against a chance of 0.007
-and a mean-profile baseline of 0.007 (`scripts/12`). These are dataset comparisons (laboratory, protocol,
+Spearman 0.43 to 0.49, and a scaffold-blocked ridge map matches 4 to 12% of compounds across the six directed
+data-set pairs against a chance of 5% (mAP 0.010 against 0.007 for a mean-profile baseline; `scripts/12`). These are dataset comparisons (laboratory, protocol,
 year, pipeline and, for RxRx3, time point all differ), not line comparisons.
 
 ### 5. A bridge plate recovers the laboratory loss on unseen compounds, not the line loss
 
-Target-2 panel plus the pilot's two lines, five folds over compounds blocked by scaffold, supervised
-methods fitted on bridge compounds only, scored on held-out compounds with the single criterion
-(`scripts/23`, control polish). 
+Target-2 panel plus the pilot's two lines, JUMP laboratories subsampled to the pilot's four plates, five
+folds over compounds blocked by scaffold, supervised methods fitted on bridge compounds only, scored on
+held-out compounds with the single criterion (`scripts/23 --polished --depth-matched`, control polish).
 
-| Held-out compounds matched (chance about 5%) | Same line, other lab (55 pairs) | Same lab, other line (pilot) | Other lab and other line |
+| Held-out compounds matched (chance about 5%) | Same line, other lab (55 pairs) | Same lab, other line (pilot; shared layout) | Other lab and other line |
 |---|---|---|---|
-| Within-lab split-half ceiling, raw features / in the aligner's own space | 59% / 98% | | |
-| No correction | 33% | 30% | 15% |
-| Harmony (source as batch; treats the line as a batch too) | 36% | 36% | 16% |
-| Sphering on DMSO (pre-named eps 0.1; 0.01 and 1 give 37% and 42%) | 41% | 23% | 16% |
-| Orthogonal Procrustes on bridge compounds | 41% | 45% | 17% |
-| Contrastive alignment on bridge compounds (supervised contrastive loss, linear encoders) | **77%** (bootstrap over laboratories 62 to 96%) | 73% | 25% |
-| Pre-named test: contrastive vs Harmony (lab); Procrustes vs Harmony (line; both) | **+41** (38 to 44) | +9 (2 to 15) | +2 (-1 to 4) |
+| Within-lab split-half ceiling, raw features / in the aligner's own space | 56% / 93% | | |
+| No correction | 31% | 38% | 17% |
+| Harmony (source as batch; treats the line as a batch too) | 34% | 43% | 19% |
+| Sphering on DMSO (pre-named eps 0.1; 0.01 and 1 give 30% and 38%) | 36% | 29% | 18% |
+| Orthogonal Procrustes on bridge compounds | 42% | 51% | 22% |
+| Contrastive alignment on bridge compounds (supervised contrastive loss, linear encoders) | **76%** (bootstrap over laboratories 58 to 91%) | 82% | 27% |
+| Pre-named test: contrastive vs Harmony (lab); Procrustes vs Harmony (line; both) | **+42** (39 to 45) | +8 (1 to 15) | +3 (0 to 5) |
 
-The aligner reaches 77% of held-out compounds against a within-laboratory ceiling of 98% measured in its
-own representation on the same held-out compounds (59% in raw features, which a supervised projection
-can exceed by denoising), so it recovers about four fifths of the attainable laboratory loss where
-label-free correction recovers a tenth. Across the line change inside one laboratory the pre-named
-Procrustes contrast gains 9 points and the aligner (not pre-named for that pair) reaches 73%; with
-laboratory and line changed together, 25% at best. Matched cosine is not a valid criterion here: Harmony
-raises it while matching stays flat, because it pulls laboratories together regardless of compound. With
-the JUMP laboratories subsampled to the pilot's four plates the picture is the same (none 29%, Harmony
-32%, contrastive 74%, ceiling 95%, pre-named gain +41).
+The aligner reaches 76% of held-out compounds against a within-laboratory ceiling of 93% measured in its
+own representation on the same held-out compounds (56% in raw features, which a supervised projection
+can exceed by denoising), so it recovers most of the attainable laboratory loss where label-free
+correction recovers a few points. Matched cosine is not a valid criterion here: Harmony raises it while
+matching stays flat, because it pulls laboratories together regardless of compound.
+
+The line-change column is not clean. The pilot's two lines share one plate layout, and a control the
+third review asked for shows that the aligner amplifies that artefact: DMSO wells at the same position
+in A549 and U2OS, never used in training, match 64% of the time in the aligner's 64-dimensional space
+(median cosine 0.40) against 25% (0.11) in the corrected features
+(`stage_c_harmonisation_dmso_control_*.csv`). The 82% on that pair is therefore an upper bound that
+mixes biology with layout. On the eleven A549-to-JUMP-U2OS pairs, where layouts differ, the aligner
+gives 19 to 27% against 12 to 22% uncorrected (`stage_c_harmonisation_line_pairs_by_layout_*.csv`; the
+failed source_9 is excluded from that range: it reaches 63% from 5%, which says only that the aligner
+can learn a source whose own replicates do not agree). What the bridge recovers across a line change is
+therefore a few points, not most of the loss. At full laboratory depth the same picture holds
+(`scripts/23 --polished`, tables without `_depth4`).
 
 ### 6. Predicting the other line: a learned map beats copying, a nearest neighbour does as well
 
@@ -179,7 +192,7 @@ reserved scaffold-blocked fold with a compound-specific score, covers 89% at the
 ### 7. A context the model never saw
 
 Four HepG2 contexts (FMP, IMTM, MEDINA, USC), train on three, hold one out (`scripts/33`): copying 13 to
-15%, zero-shot 21 to 25%, in-context 42 to 57%. The four basal descriptors are nearly identical, so the
+16%, zero-shot 21 to 25%, in-context 42 to 57%. The four basal descriptors are nearly identical, so the
 descriptor itself is not tested by this design (own minus wrong descriptor -3 to +1 points). The pilot's
 A549 as a new line and a new data set: copying 34%, zero-shot 8%. A learned map transfers partly across
 sites of one line and not across the data-set and line boundary; a descriptor that carries a line change
@@ -202,8 +215,8 @@ than the real one. The simulator shares no code with the statistics.
 Shown: inside one laboratory about a third of compounds keep their signature across a cell-line change,
 mostly through proliferation-related morphology; a laboratory change and a line change each remove most
 of the signal and compose multiplicatively; knockout transfer is reagent-specific; across public datasets
-identity is near chance while activity transfers; a bridge plate with a supervised aligner recovers a
-large part of the laboratory loss on unseen compounds; a learned map, or a nearest neighbour, predicts
+identity is near chance while activity transfers; a bridge plate with a supervised aligner recovers most
+of the laboratory loss on unseen compounds and a few points of the line loss; a learned map, or a nearest neighbour, predicts
 the other line far better than copying, with calibrated bounds.
 
 Not shown: which of the two losses is larger; a count-independent biological component in the pilot

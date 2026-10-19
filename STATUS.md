@@ -4,7 +4,7 @@ Last updated: 2026-10-19 (after the second review)
 
 ## Achieved
 
-- Repository with locked environment (uv), ruff, pytest (21 tests: statistics library and ground-truth
+- Repository with locked environment (uv), ruff, pytest (23 tests: statistics library and ground-truth
   simulator), CI workflow, Makefile with stage targets, CITATION.cff, MIT licence.
 - Public data for five contexts loaded into one well-level schema with per-plate DMSO standardisation
   and position polish: JUMP pilot (A549, U2OS), JUMP Target-2 plates (U2OS, 11 laboratories), LINCS
@@ -34,8 +34,9 @@ Last updated: 2026-10-19 (after the second review)
 - Across public datasets compound identity is near chance (8 to 13%) while activity transfers
   (Spearman 0.43 to 0.49).
 - A bridge plate with a supervised contrastive aligner recovers a large part of the laboratory loss on
-  held-out compounds (33% to 77%, pre-named gain over Harmony +41, 38 to 44; bootstrap over laboratories
-  62 to 96%), partly across the line change in one laboratory, and little when both change.
+  held-out compounds (31% to 76% depth-matched, pre-named gain over Harmony +42, 39 to 45; bootstrap over laboratories
+  58 to 91%), a few points across a line change where layouts differ (the shared-layout pilot pair is
+  an upper bound: the aligner amplifies its layout artefact), and little when both change.
 - A learned map, or a nearest neighbour, predicts the other line far better than copying (43 to 44% vs
   16%, ceiling 52%), beats position-only (12%) and shuffled-pair (5%) controls, and carries a scaffold-
   blocked conformal bound (median 0.57, coverage 89%). Across HepG2 sites a map trained on three sites
@@ -45,7 +46,7 @@ Last updated: 2026-10-19 (after the second review)
 ## Not achieved, or open
 
 - No prospective wet-lab validation.
-- A residual shared-layout signal (DMSO same-position cosine 0.17 after polish) bounds the pilot and
+- A residual shared-layout signal (DMSO same-position cosine 0.09 after control-only polish) bounds the pilot and
   EU-OS numbers from above.
 - The count-independent part of transfer is small and unexplained; the guide-specific part of knockout
   transfer is unexplained (not copy number).

@@ -12,7 +12,7 @@
 \title{How much of a cell's morphological response to a perturbation belongs to the perturbation?\\
 \large Cell line, laboratory and plate position in Cell Painting, measured on the same compounds}
 \author{Matin Gerami\\ Universit\'e d'\'Evry Paris-Saclay}
-\date{Draft, 19 October 2026 (after two independent reviews)}
+\date{Draft, 19 October 2026 (after three independent reviews)}
 
 \begin{document}
 \maketitle
@@ -34,8 +34,10 @@ product \ncProduct{}). Across public datasets compound identity is near chance (
 while activity transfers (Spearman \bActivityLincs{}, \bActivityRxrx{}). A bridge plate of shared compounds
 with a supervised contrastive alignment recovers most of the laboratory loss on compounds it never saw
 (\hNoneLab{} to \hContrastiveLab{}, against a within-laboratory ceiling of \hCeiling{} in its own
-representation; Harmony \hHarmonyLab{}) and much less when the cell line changes too (\hNoneBoth{} to
-\hProcrustesBoth{}). A network trained on \nPredCompounds{} compound pairs predicts the other line's signature
+representation; Harmony \hHarmonyLab{}), a few points of the line loss where plate layouts differ
+(\hNoneLineOtherLo{} to \hNoneLineOtherHi{} uncorrected, \hContrastiveLineOtherLo{} to
+\hContrastiveLineOtherHi{} aligned), and amplifies a shared plate layout where there is one (DMSO wells at
+the same position match \hDmsoAlignMatch{} in the aligned space against \hDmsoFeatMatch{} in features). A network trained on \nPredCompounds{} compound pairs predicts the other line's signature
 far better than copying (\predMlp{} versus \predCopy{}, ceiling \predCeiling{}), beats position-only
 (\predPosition{}) and shuffled-pair (\predShuffled{}) controls, and carries a scaffold-blocked conformal bound
 (median \predBound{}, coverage \predCoverage{}); a nearest neighbour does as well (\predKnn{}), and the map
@@ -82,8 +84,8 @@ and channel ligands do not. The strength of a compound's effect transfers with S
 \pilotActivityRhoFourEight{} (partialled on cell count \pilotActivityPartialFourEight{}). At the guide
 level, the same CRISPR reagent transfers (cosine \guideSame{}, within-line ceiling \guideWithin{}) while a
 different reagent against the same gene does not (\guideOther{}; difference \guideDiff{}), mismatched
-reagents in the same row or column score 0.02, copy number is unrelated, and knockouts of genes essential
-in both lines transfer twice as well: the transferable part of a knockout signature is reagent-specific
+reagents in the same row or column score 0.02, copy number is unrelated, and the seven knockouts of genes essential
+in both lines transfer twice as well (0.27 against 0.12): the transferable part of a knockout signature is reagent-specific
 plus proliferation arrest.
 
 \subsection{Cell line and laboratory each remove most of the signal; the losses compose}
@@ -99,7 +101,7 @@ EU-OPENSCREEN, identity matching for U2OS against HepG2 in one laboratory is \eu
 for HepG2 across four sites that share one plate set; column effects are not identifiable from its control
 layout, so this comparison is reported as line versus site inside one consortium only. Across the three
 public datasets, \bJumpLincs{} and \bJumpRxrx{} of shared compounds match, activity transfers with
-Spearman \bActivityLincs{} and \bActivityRxrx{}, and a scaffold-blocked ridge map retrieves at chance.
+Spearman \bActivityLincs{} and \bActivityRxrx{}, and a scaffold-blocked ridge map matches 4 to 12\% against a chance of 5\%.
 
 \subsection{A bridge plate recovers the laboratory loss on unseen compounds}
 
@@ -110,8 +112,14 @@ compounds: no correction \hNoneLab{}, sphering \hSpheringLab{}, Harmony \hHarmon
 (\hCeilingLo{} to \hCeilingHi{} over laboratories) measured in the aligner's own representation on the same
 held-out compounds, and \hCeilingFeat{} in raw features. The pre-named contrast, contrastive against
 Harmony, gains \hGainLab{} points (\hGainLabLo{} to \hGainLabHi{}). Across the line change inside one
-laboratory the methods give \hNoneLine{} to \hProcrustesLine{} (contrastive \hContrastiveLine{}, not
-pre-named for that pair); with laboratory and line changed together, \hNoneBoth{} to \hProcrustesBoth{}.
+laboratory, where the two lines share a plate layout, the methods give \hNoneLine{} to
+\hContrastiveLine{}; but DMSO wells at the same position in the two lines, never used in training, match
+\hDmsoAlignMatch{} of the time in the aligned space (median cosine \hDmsoAlignCos{}) against
+\hDmsoFeatMatch{} (\hDmsoFeatCos{}) in the corrected features, so the aligner amplifies the layout
+artefact and that number is an upper bound. On the eleven line-change pairs whose layouts differ, the
+aligner gives \hContrastiveLineOtherLo{} to \hContrastiveLineOtherHi{} against \hNoneLineOtherLo{} to
+\hNoneLineOtherHi{} uncorrected; with laboratory and line changed together, \hNoneBoth{} to
+\hContrastiveBoth{}.
 
 \subsection{Predicting the other line}
 
@@ -157,7 +165,7 @@ cosine loss and scaffold-blocked early stopping, a position-only predictor and a
 split conformal calibrated on a reserved scaffold-blocked fold with the nonconformity score
 $(1 - \cos) / (d_{\mathrm{NN}} + 0.05)$. A simulator with planted transfer, position artefacts, cell count,
 generic response, compound-position confounding and laboratory mixing scores the statistics against
-known truth; it shares no code with them. Hypotheses, decision rules, both reviews and every amendment are
+known truth; it shares no code with them. Hypotheses, decision rules, all three reviews and every amendment are
 in the repository.
 
 \end{document}

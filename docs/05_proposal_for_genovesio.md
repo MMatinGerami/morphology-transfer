@@ -1,8 +1,8 @@
-# Internship proposal (draft 2, 18 October 2026): predicting what a cell line does to a perturbation's phenotype
+# Internship proposal (draft 3, 19 October 2026): predicting what a cell line does to a perturbation's phenotype
 
 Matin Gerami, M1 GENIOMHE-AI, Université Paris-Saclay. For Auguste Genovesio, Computational Bioimaging
 and Bioinformatics, IBENS. Numbers from a repository (`morphology-transfer`) with pre-registered hypotheses, dated amendments, and
-two independent strict reviews whose corrections were applied.
+three independent strict reviews whose corrections were applied.
 
 ## The question
 
@@ -17,7 +17,7 @@ predicted?
 Same compounds, same named CellProfiler features, one statistic (a perturbation matches across two contexts
 when its true counterpart ranks within the top 5% of candidates), everything against replicate ceilings,
 after a plate-position correction estimated from control wells and calibrated on data where layouts are
-known to differ. Two independent strict reviews; every finding and fix is in the repository.
+known to differ. Three independent strict reviews; every finding and fix is in the repository.
 
 1. **Inside one laboratory, a third of compounds keep their signature across a cell-line change** (37% at
    24 h, 35% at 48 h; chance 5%), mostly through proliferation-related morphology (13% after regressing
@@ -26,10 +26,12 @@ known to differ. Two independent strict reviews; every finding and fix is in the
    laboratories subsampled to the pilot's depth). Which loss is larger changes sign between defensible
    corrections, so I do not claim an ordering; the two losses compose multiplicatively.
 3. **Across public datasets identity is near chance, activity survives** (8 to 13% vs Spearman 0.43 to
-   0.49), and a scaffold-blocked linear map retrieves at chance.
+   0.49), and a scaffold-blocked linear map matches 4 to 12% against 5% chance.
 4. **A bridge plate removes most of the laboratory loss on unseen compounds.** Contrastive alignment on
-   bridge compounds: 33% to 77% across eleven laboratories (within-lab ceiling 98% in its own space; Harmony
-   36%); 25% at best when laboratory and line change together.
+   bridge compounds: 31% to 76% across eleven laboratories (within-lab ceiling 93% in its own space; Harmony
+   34%). Across a line change it gains a few points where plate layouts differ (12 to 22% to 19 to 27%),
+   and where the two lines share a layout it amplifies the layout artefact (a DMSO-position control I
+   added after the third review), so the line loss is not a bridge problem.
 5. **The other line is predictable from this one, with calibrated confidence, and a nearest neighbour does
    as well as a network.** U2OS to HepG2, 2,036 held-out compounds: copying 16%, nearest neighbour 44%,
    network 43%, ceiling 52%; position-only and shuffled-pair controls 12% and 5%; conformal bound median
@@ -44,7 +46,7 @@ known to differ. Two independent strict reviews; every finding and fix is in the
 **Aim.** Learn the map from (perturbation, source context, target context) to the target-context phenotype
 in the bridge-aligned space, and know when the map is guessing.
 
-- **Model.** Extend your conditional neural optimal transport (Avité et al. 2026) by a context axis: the
+- **Model.** Extend your conditional neural optimal transport (Avité et al. 2026, arXiv:2608.14293) by a context axis: the
   transport from the target line's DMSO distribution to its perturbed distribution is conditioned on the
   perturbation (fingerprint; ESM-2 for genes) and on the target context (its DMSO embedding and basal
   expression), trained leave-one-line-out across U2OS, A549, HepG2 and HUVEC in the aligned space, with

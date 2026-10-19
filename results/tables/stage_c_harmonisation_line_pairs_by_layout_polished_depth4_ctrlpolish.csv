@@ -1,0 +1,13 @@
+source_a,source_b,S1_procrustes,S3_contrastive,U0_none
+pilot_A549,pilot_U2OS,0.512,0.816,0.383
+pilot_A549,source_10,0.225,0.211,0.176
+pilot_A549,source_11,0.216,0.269,0.211
+pilot_A549,source_13,0.207,0.189,0.123
+pilot_A549,source_2,0.225,0.229,0.159
+pilot_A549,source_3,0.238,0.22,0.185
+pilot_A549,source_4,0.172,0.203,0.203
+pilot_A549,source_5,0.207,0.233,0.207
+pilot_A549,source_6,0.238,0.256,0.211
+pilot_A549,source_7,0.229,0.26,0.132
+pilot_A549,source_8,0.225,0.247,0.225
+pilot_A549,source_9,0.225,0.634,0.053

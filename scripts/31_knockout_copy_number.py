@@ -11,6 +11,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
+from morphology_transfer import concordance as cc
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "depmap"
 TABLES = ROOT / "results" / "tables"
@@ -81,11 +83,23 @@ def main() -> None:
     res = pd.DataFrame(out)
     res.to_csv(TABLES / "stage_d_knockout_copy_number.csv", index=False)
     print(res.round(3).to_string(index=False))
-    print(
-        "essential (effect < -0.5 in both) vs not, same-guide cross-line cosine:",
-        g96[(g96.effect_A549 < -0.5) & (g96.effect_U2OS < -0.5)].same_guide.median().round(3),
-        g96[~((g96.effect_A549 < -0.5) & (g96.effect_U2OS < -0.5))].same_guide.median().round(3),
-    )
+    ess = (g96.effect_A549 < -0.5) & (g96.effect_U2OS < -0.5)
+    rows = []
+    for name, mask in (("essential_in_both", ess), ("not_essential_in_both", ~ess)):
+        v = g96[mask].same_guide.dropna().to_numpy()
+        med, lo, hi = cc.bootstrap_ci(v, None)
+        rows.append(
+            {
+                "group": name,
+                "n": int(mask.sum()),
+                "same_guide_cosine_median": med,
+                "ci_low": lo,
+                "ci_high": hi,
+            }
+        )
+    ess_tab = pd.DataFrame(rows)
+    ess_tab.to_csv(TABLES / "stage_d_knockout_essentiality.csv", index=False)
+    print(ess_tab.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

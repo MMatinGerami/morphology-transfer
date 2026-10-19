@@ -715,3 +715,29 @@ Depth-matched harmonisation (JUMP sources subsampled to four plates): none 29%, 
 (pre-named) 34%, Procrustes 39%, contrastive 74% (bootstrap over laboratories 58 to 91%; ceiling in its own
 space 95%); pre-named gain +41 (38 to 45). Line pair unchanged (30% to 45% Procrustes, 73% contrastive);
 both changed 14% to 21%. The full-depth numbers stand.
+
+E4 (2026-10-19, third independent review). Findings that changed numbers or claims, and what was done:
+1. The contrastive line-pair result (73% on pilot A549 vs U2OS) was measured on a pair that shares one
+   plate layout, and the aligner had never been tested for layout leakage. Added a control: DMSO wells
+   are encoded by the trained encoders (never trained on) and same-position DMSO wells in the two lines
+   are matched in the 64-d space and in the corrected features. Result (depth-matched, control polish):
+   64% matched, median cosine 0.40 in the aligned space against 25%, 0.11 in features. The aligner
+   amplifies the artefact; the shared-layout line number is reported as an upper bound only. On the eleven
+   A549-to-JUMP pairs with different layouts: 19 to 27% aligned against 12 to 22% uncorrected (source_9
+   excluded: 63% from 5%, a source whose own replicates do not agree). Claim revised: the bridge recovers
+   a few points of the line loss, not most of it.
+2. The method rows in `scripts/23` still used the empirical-p criterion while the ceilings used the rank
+   rule. Both now use `match_rule` (ADR-011). In re-implementing this, a first version let DMSO wells into
+   the contrastive training set and contrastive fell to 50%; DMSO is now encoded but excluded from
+   training and from the compound id list; final depth-matched numbers: none 31%, Harmony 34%, sphering
+   36%, Procrustes 42%, contrastive 76% (58 to 91% over laboratories); ceiling 93% own space (78 to 97),
+   56% raw features; gain +42 (39 to 45); line pair 38% to 82% (upper bound, see 1); both 17% to 27%.
+3. Paper macros read full-depth harmonisation tables while the text claimed depth-matched: now depth4.
+4. Essentiality result (0.27 vs 0.12) rested on seven genes with no interval: table written with CIs
+   (0.10 to 0.34 against 0.09 to 0.15).
+5. Text errors fixed: zero-shot copy 13 to 16%; mechanism counts given with their time point (ion channel
+   9 of 25 at 48 h, not 6); multiplicativity numbers from the depth-matched table (+0.02, -0.09); "ridge
+   retrieves at chance" replaced by 4 to 12% against 5%; essentiality n stated; artefact table split;
+   proposal dated 19 October with the Avité arXiv id; laboratory pairs stated as scored in both directions.
+Not done: a same-position DMSO control across sources with different layouts (should sit at chance in
+both spaces); listed as the next control.

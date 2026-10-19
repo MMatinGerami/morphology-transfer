@@ -60,3 +60,11 @@ exceed a raw-feature ceiling by denoising, so the raw ceiling does not bound it.
 ADR-013 (2026-10-19). The ordering of the laboratory and cell-line effects is reported as undetermined
 when it changes sign between defensible corrections (it did: all-well versus control-only polish). The
 robust statements are the magnitudes of each loss and the composition of the two.
+
+## ADR-014: the shared-layout line pair is an upper bound for any supervised aligner (2026-10-19)
+
+A supervised aligner trained on bridge compounds can learn plate position when the paired contexts share
+a layout. The DMSO-in-aligner-space control (same-position DMSO wells, never trained on, matched in the
+aligned space) is now the required companion of every supervised line-change result; where it exceeds its
+value in the corrected features, the line-change number is reported as an upper bound and the
+different-layout pairs carry the claim.

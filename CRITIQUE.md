@@ -104,3 +104,19 @@ The reviewer found 18 problems in the corrected project (prereg E1). The ones th
 13. Numerical errors in README. Corrected in the rewrite.
 Recorded as limitations: a nearest-neighbour map is as good as the network; the descriptor for a new
 line is untested; the simulated laboratory effect is milder than the real one.
+
+## Phase 7 (third independent review), 2026-10-19
+
+1. "The aligner's 73% across the line change is measured on a shared-layout pair and could be layout."
+   True. A DMSO-in-aligner-space control shows same-position DMSO wells match 64% in the aligned space
+   against 25% in features: the aligner amplifies the artefact. The number is now an upper bound; on
+   pairs with different layouts the gain across a line change is a few points (prereg E4.1).
+2. "Method rows and ceilings used different criteria again." True; one rule everywhere now. The first
+   re-implementation let DMSO into contrastive training and the result collapsed, which was caught by
+   comparing with the previous run before any text was written (E4.2).
+3. "The paper's harmonisation numbers were full-depth while the text said depth-matched." Fixed.
+4. "Seven essential genes, no interval." Interval written; the claim keeps its 'twice' with n stated.
+5. Numerical and wording errors (zero-shot copy range, mechanism counts without time point, ridge 'at
+   chance', multiplicativity numbers from the wrong table). Fixed.
+Recorded as limitation: no cross-layout DMSO control yet; source_9 behaves as a learnable but
+non-replicating source under the aligner.

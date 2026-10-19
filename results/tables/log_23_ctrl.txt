@@ -11,50 +11,71 @@ fold 4 done
 within-source matching ceiling (split-half, all compounds): fraction p<0.05 median over sources 0.621; top-10 0.568 (chance 0.033)
 statistic                                    cosine_median  fraction_p<0.05  top10
 pair_type  method                                                                 
-lab        S1_procrustes                             0.265            0.413  0.607
-           S2_ridge                                  0.324            0.298  0.494
-           S3_contrastive                            0.611            0.774  0.838
-           U0_none                                   0.192            0.330  0.512
-           U1_source_standardise                     0.373            0.319  0.505
-           U2_sphering_dmso_eps0.1_prenamed          0.103            0.410  0.577
-           U2a_sphering_dmso_eps0.01                 0.067            0.373  0.538
-           U2c_sphering_dmso_eps1                    0.148            0.418  0.590
-           U3_harmony                                0.711            0.359  0.564
-lab_pilot  S1_procrustes                             0.129            0.294  0.550
-           S2_ridge                                  0.129            0.130  0.344
-           S3_contrastive                            0.242            0.322  0.572
-           U0_none                                   0.103            0.244  0.492
-           U1_source_standardise                     0.343            0.229  0.470
-           U2_sphering_dmso_eps0.1_prenamed          0.037            0.290  0.494
-           U2a_sphering_dmso_eps0.01                 0.024            0.247  0.470
-           U2c_sphering_dmso_eps1                    0.056            0.300  0.517
-           U3_harmony                                0.620            0.256  0.539
-lab_x_line S1_procrustes                             0.090            0.172  0.432
-           S2_ridge                                  0.106            0.084  0.292
-           S3_contrastive                            0.186            0.246  0.523
-           U0_none                                   0.044            0.147  0.369
-           U1_source_standardise                     0.219            0.159  0.411
-           U2_sphering_dmso_eps0.1_prenamed          0.024            0.155  0.394
-           U2a_sphering_dmso_eps0.01                 0.014            0.135  0.356
-           U2c_sphering_dmso_eps1                    0.032            0.163  0.394
-           U3_harmony                                0.556            0.157  0.436
-line       S1_procrustes                             0.287            0.449  0.754
-           S2_ridge                                  0.219            0.121  0.312
-           S3_contrastive                            0.488            0.730  0.930
-           U0_none                                   0.213            0.301  0.594
-           U1_source_standardise                     0.330            0.336  0.703
-           U2_sphering_dmso_eps0.1_prenamed          0.060            0.234  0.547
-           U2a_sphering_dmso_eps0.01                 0.040            0.242  0.457
-           U2c_sphering_dmso_eps1                    0.103            0.277  0.582
-           U3_harmony                                0.598            0.363  0.695
-H12 [lab]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.415 [0.382, 0.443]; chance top-10 about 0.17
-H12 [lab_x_line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.015 [-0.007, 0.038]; chance top-10 about 0.22
-H12 [line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.086 [0.022, 0.146]; chance top-10 about 0.20
-H12 [lab_pilot]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.066 [0.036, 0.099]; chance top-10 about 0.22
-within-source matching ceiling on test folds: fraction p<0.05 median 0.579, top-10 0.758 (candidates about 60)
+lab        S1_procrustes                             0.273            0.442  0.608
+           S2_ridge                                  0.336            0.324  0.500
+           S3_contrastive                            0.627            0.792  0.842
+           U0_none                                   0.192            0.353  0.513
+           U1_source_standardise                     0.373            0.341  0.504
+           U2_sphering_dmso_eps0.1_prenamed          0.103            0.437  0.576
+           U2a_sphering_dmso_eps0.01                 0.067            0.398  0.538
+           U2c_sphering_dmso_eps1                    0.148            0.444  0.587
+           U3_harmony                                0.711            0.384  0.566
+lab_pilot  S1_procrustes                             0.130            0.337  0.555
+           S2_ridge                                  0.151            0.169  0.368
+           S3_contrastive                            0.242            0.383  0.606
+           U0_none                                   0.103            0.284  0.493
+           U1_source_standardise                     0.343            0.270  0.472
+           U2_sphering_dmso_eps0.1_prenamed          0.037            0.320  0.493
+           U2a_sphering_dmso_eps0.01                 0.024            0.281  0.471
+           U2c_sphering_dmso_eps1                    0.056            0.334  0.515
+           U3_harmony                                0.620            0.295  0.531
+lab_x_line S1_procrustes                             0.094            0.230  0.444
+           S2_ridge                                  0.098            0.121  0.311
+           S3_contrastive                            0.205            0.320  0.569
+           U0_none                                   0.044            0.181  0.373
+           U1_source_standardise                     0.219            0.193  0.400
+           U2_sphering_dmso_eps0.1_prenamed          0.024            0.185  0.399
+           U2a_sphering_dmso_eps0.01                 0.014            0.169  0.358
+           U2c_sphering_dmso_eps1                    0.032            0.196  0.390
+           U3_harmony                                0.556            0.199  0.435
+line       S1_procrustes                             0.281            0.508  0.758
+           S2_ridge                                  0.224            0.148  0.328
+           S3_contrastive                            0.473            0.770  0.930
+           U0_none                                   0.213            0.383  0.625
+           U1_source_standardise                     0.330            0.398  0.684
+           U2_sphering_dmso_eps0.1_prenamed          0.060            0.293  0.539
+           U2a_sphering_dmso_eps0.01                 0.040            0.270  0.496
+           U2c_sphering_dmso_eps1                    0.103            0.336  0.582
+           U3_harmony                                0.598            0.414  0.684
+H12 [lab]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.408 [0.377, 0.436]
+H12 [lab_x_line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.031 [0.003, 0.059]
+H12 [line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.094 [0.024, 0.158]
+H12 [lab_pilot]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.088 [0.051, 0.125]
+DMSO same-position control, pilot A549 vs U2OS:
+                 dmso_same_position_cosine  dmso_same_position_matched
+space                                                                 
+contrastive_64d                      0.500                       0.438
+features                             0.109                       0.250
+line change by pair (shared layout only for pilot_A549|pilot_U2OS):
+method                 S1_procrustes  S3_contrastive  U0_none
+source_a   source_b                                          
+pilot_A549 pilot_U2OS          0.508           0.770    0.383
+           source_10           0.220           0.247    0.167
+           source_11           0.247           0.295    0.207
+           source_13           0.176           0.233    0.150
+           source_2            0.251           0.264    0.203
+           source_3            0.242           0.339    0.207
+           source_4            0.229           0.304    0.225
+           source_5            0.198           0.317    0.194
+           source_6            0.220           0.286    0.207
+           source_7            0.264           0.313    0.141
+           source_8            0.225           0.291    0.225
+           source_9            0.260           0.634    0.066
+within-source matching ceiling on test folds: fraction p<0.05 median 0.583, top-10 0.767 (candidates about 60)
         method  fraction_p<0.05_point  ci_low_over_sources  ci_high_over_sources
-       U0_none                  0.330                0.236                 0.451
-    U3_harmony                  0.359                0.258                 0.490
- S1_procrustes                  0.413                0.313                 0.550
-S3_contrastive                  0.774                0.622                 0.956
+       U0_none                  0.312                0.221                 0.431
+    U3_harmony                  0.338                0.241                 0.467
+ S1_procrustes                  0.390                0.291                 0.524
+S3_contrastive                  0.767                0.618                 0.946
 done
+DONE3

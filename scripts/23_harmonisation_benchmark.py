@@ -128,12 +128,13 @@ def s3_contrastive(wells, feats, train_ids, src_col="Metadata_Source", dim=64, e
 
     torch.manual_seed(SEED)
     device = "mps" if torch.backends.mps.is_available() else "cpu"
-    w = wells[wells.Metadata_ik14.notna() & ~wells.Metadata_is_negcon].reset_index(drop=True)
+    w = wells[wells.Metadata_ik14.notna() | wells.Metadata_is_negcon].reset_index(drop=True)
     sources = sorted(w[src_col].unique())
     s_idx = {s: i for i, s in enumerate(sources)}
     X = torch.tensor(w[feats].to_numpy(np.float32), device=device)
     src = torch.tensor(w[src_col].map(s_idx).to_numpy(), device=device)
-    train_mask = w.Metadata_ik14.isin(train_ids).to_numpy()
+    # DMSO wells are encoded (for the same-position control) but never trained on
+    train_mask = (w.Metadata_ik14.isin(train_ids) & ~w.Metadata_is_negcon).to_numpy()
     comp_codes, comp = pd.factorize(w.Metadata_ik14)
     comp_t = torch.tensor(comp_codes, device=device)
     enc = torch.nn.ModuleList([torch.nn.Linear(len(feats), dim) for _ in sources]).to(device)
@@ -254,7 +255,7 @@ def main():
     print(f"{len(wells)} wells, {len(feats)} features, sources: {jump_sources + list(PILOT_SOURCES)}")
 
     key = pd.read_csv(PROC / "stage_b" / "compounds.csv").set_index("ik14")
-    ids_all = np.array(sorted(wells.Metadata_ik14.dropna().unique()))
+    ids_all = np.array(sorted(wells.loc[~wells.Metadata_is_negcon, "Metadata_ik14"].dropna().unique()))
     blocks = key.scaffold.reindex(ids_all).fillna(pd.Series(ids_all, index=ids_all)).to_numpy()
     rng = np.random.default_rng(SEED)
     uniq = np.unique(blocks)
@@ -272,6 +273,7 @@ def main():
 
     results = []
     ceil_contrastive = []
+    dmso_control = []
     n_folds = 2 if args.quick else 5
     for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         train_ids, test_ids = ids_all[train], ids_all[test]
@@ -321,6 +323,32 @@ def main():
         c = s3_contrastive(wells, feats, set(train_ids), quick=args.quick)
         cf = [x for x in c.columns if x.startswith("C_")]
         cons_c = consensus_by_source(c, cf)
+        for la, lb in (("pilot_A549", "pilot_U2OS"),):
+            da = c[(c.Metadata_Source == la) & c.Metadata_is_negcon]
+            db = c[(c.Metadata_Source == lb) & c.Metadata_is_negcon]
+            if len(da) and len(db):
+                rd = cc.cross_context(
+                    *cc.consensus(da[cf].to_numpy(), da.Metadata_Well.to_numpy()),
+                    *cc.consensus(db[cf].to_numpy(), db.Metadata_Well.to_numpy()),
+                )
+                kd, _ = cc.match_rule(len(rd))
+                ra = wells[(wells.Metadata_Source == la) & wells.Metadata_is_negcon]
+                rb = wells[(wells.Metadata_Source == lb) & wells.Metadata_is_negcon]
+                rr = cc.cross_context(
+                    *cc.consensus(ra[feats].to_numpy(), ra.Metadata_Well.to_numpy()),
+                    *cc.consensus(rb[feats].to_numpy(), rb.Metadata_Well.to_numpy()),
+                )
+                for space, r_ in (("contrastive_64d", rd), ("features", rr)):
+                    dmso_control.append(
+                        {
+                            "fold": fold,
+                            "pair": f"{la}|{lb}",
+                            "space": space,
+                            "dmso_same_position_cosine": float(r_.cosine.median()),
+                            "dmso_same_position_matched": float((r_.rank_a_to_b <= kd).mean()),
+                            "n_positions": len(r_),
+                        }
+                    )
         # representation-matched ceiling: split-half inside each source, in this fold's contrastive space,
         # on the held-out compounds only (the encoder never saw them as labelled pairs)
         rng_cf = np.random.default_rng(SEED + fold)
@@ -402,11 +430,12 @@ def main():
     )
 
     summ = []
+    res["match"] = res.rank_a_to_b <= res.n_candidates.map(lambda n: cc.match_rule(int(n))[0])
     per_comp = (
         res.groupby(["method", "pair_type", "group"])
         .agg(
             cosine=("cosine", "median"),
-            frac_p=("p_empirical", lambda p: (p < 0.05).mean()),
+            frac_p=("match", "mean"),
             top10=("rank_a_to_b", lambda r: (r <= 10).mean()),
         )
         .reset_index()
@@ -475,7 +504,7 @@ def main():
         )
         n_test = per_comp[per_comp.pair_type == pt].group.nunique()
         print(
-            f"H12 [{pt}]: {best_s} minus {best_u}, matching fraction on held-out compounds: {est:.3f} [{lo:.3f}, {hi:.3f}]; chance top-10 about {10 / (n_test / n_folds):.2f}"
+            f"H12 [{pt}]: {best_s} minus {best_u}, matching fraction on held-out compounds: {est:.3f} [{lo:.3f}, {hi:.3f}]"
         )
         rows_h12.append(
             {
@@ -486,14 +515,14 @@ def main():
                 "ci_low": lo,
                 "ci_high": hi,
                 "n": len(d),
-                "chance_top10_per_fold": 10 / (n_test / n_folds),
+                "candidates_per_fold": round(n_test / n_folds),
             }
         )
     pd.DataFrame(rows_h12).to_csv(TABLES / f"stage_c_harmonisation_H12{tag}.csv", index=False)
     # C9.13: within-source matching ceiling on the same test folds (split-half inside each source, test compounds only)
     ceil_fold = []
     rng3 = np.random.default_rng(SEED)
-    for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
+    for fold, (_train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         test_ids = ids_all[test]
         for src, g in wells.groupby("Metadata_Source"):
             t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
@@ -506,16 +535,34 @@ def main():
                 *cc.consensus(t[m][feats].to_numpy(), t[m].Metadata_ik14.to_numpy()),
                 *cc.consensus(t[~m][feats].to_numpy(), t[~m].Metadata_ik14.to_numpy()),
             )
+            kf0, _ = cc.match_rule(len(r))
             ceil_fold.append(
                 {
                     "fold": fold,
                     "source": src,
+                    "space": "features",
+                    "fraction_matched": float((r.rank_a_to_b <= kf0).mean()),
                     "fraction_p<0.05": float((r.p_empirical < 0.05).mean()),
                     "top10": float((r.rank_a_to_b <= 10).mean()),
                     "n": len(r),
                 }
             )
     ceil_fold = pd.DataFrame(ceil_fold + ceil_contrastive)
+    pd.DataFrame(dmso_control).to_csv(TABLES / f"stage_c_harmonisation_dmso_control{tag}.csv", index=False)
+    if dmso_control:
+        dc = (
+            pd.DataFrame(dmso_control)
+            .groupby("space")[["dmso_same_position_cosine", "dmso_same_position_matched"]]
+            .median()
+        )
+        print("DMSO same-position control, pilot A549 vs U2OS:\n" + dc.round(3).to_string())
+    pp = res[
+        res.pair_type.isin(["lab_x_line", "line"])
+        & res.method.isin(["U0_none", "S1_procrustes", "S3_contrastive"])
+    ]
+    pp_tab = pp.groupby(["method", "source_a", "source_b"]).match.mean().unstack(0).round(3)
+    pp_tab.to_csv(TABLES / f"stage_c_harmonisation_line_pairs_by_layout{tag}.csv")
+    print("line change by pair (shared layout only for pilot_A549|pilot_U2OS):\n" + pp_tab.to_string())
     ceil_fold.to_csv(TABLES / f"stage_c_harmonisation_ceiling_test_folds{tag}.csv", index=False)
     print(
         f"within-source matching ceiling on test folds: fraction p<0.05 median {ceil_fold['fraction_p<0.05'].median():.3f}, top-10 {ceil_fold.top10.median():.3f} (candidates about {ceil_fold.n.median():.0f})"
