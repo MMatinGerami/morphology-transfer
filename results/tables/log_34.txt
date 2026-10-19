@@ -1,0 +1,8 @@
+                     check          subset  network  copy_u2os    n  gain
+  a_by_hepg2_count_tercile low_count_toxic    0.589      0.358  815 0.231
+  a_by_hepg2_count_tercile             mid    0.269      0.156  814 0.113
+  a_by_hepg2_count_tercile      high_count    0.222      0.101  815 0.121
+         b_generic_removed             all    0.307      0.218 2444 0.089
+c_count_residualised_hepg2             all    0.243      0.161 2444 0.082
+                 reference             all    0.360      0.205 2444 0.155
+DONE

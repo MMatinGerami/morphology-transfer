@@ -586,3 +586,11 @@ mechanism classes: 504 of 520 compound rows carry a Drug Repurposing Hub MoA, bu
 compounds spread over so many mechanisms that no MoA class has ten members (largest: calcium channel
 blockers 7, cyclooxygenase inhibitors 6, neither transferring). The target-family keyword classes remain
 the only usable grouping for the pilot and are labelled as such.
+
+D5 (2026-10-19, decomposition of the HepG2 prediction gain; scripts/34). Network minus copying on held-out
+compounds: by HepG2 relative cell count tercile, low count (toxic) 59% vs 36% (+23), mid 27% vs 16% (+11),
+high count 22% vs 10% (+12); with the HepG2 generic response removed from predictions and truths 31% vs
+22% (+9); with every HepG2 feature regressed on cell count within plate (and the network trained on those
+residuals) 24% vs 16% (+8); reference 36% vs 21% (+16). Reading: toxic compounds are predicted best, but the
+gain over copying survives count stratification, generic removal and count residualisation, so the network
+learns more than the toxicity axis and the generic response.

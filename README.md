@@ -198,8 +198,10 @@ predictable: the distance of a compound to its nearest training compound in U2OS
 with Spearman 0.56 (0.53 to 0.59), the disagreement among eleven laboratories' U2OS signatures ranks it
 too (0.30, n = 127), and strong U2OS signatures are predicted better (-0.55). Split-conformal lower bounds
 on cosine-to-truth at the 90% level cover 91% of held-out compounds (88 to 93% within distance terciles).
-This is the baseline the internship's context-conditioned model has to beat, with its uncertainty already
-calibrated.
+The gain is not only toxicity: it holds in every HepG2 cell-count tercile (+23, +11, +12 points), after
+removing the HepG2 generic response (+9) and after regressing every feature on cell count (+8)
+(`scripts/34`, prereg D5). This is the baseline the internship's context-conditioned model has to beat,
+with its uncertainty already calibrated.
 
 <p align="center"><img src="results/figures/fig16_predict_hepg2.png" width="70%"></p>
 
