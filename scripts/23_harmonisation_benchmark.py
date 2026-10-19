@@ -201,11 +201,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--polished", action="store_true")
+    ap.add_argument("--depth-matched", action="store_true", help="subsample every JUMP source to 4 plates")
     args = ap.parse_args()
     import os
 
-    tag = ("_polished" if args.polished else "") + (
-        "_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else ""
+    tag = (
+        ("_polished" if args.polished else "")
+        + ("_depth4" if args.depth_matched else "")
+        + ("_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else "")
     )
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
@@ -218,6 +221,12 @@ def main():
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
     pilot["Metadata_Source"] = "pilot_" + pilot.Metadata_Cell_type
     feats = [f for f in feats if f in pilot.columns and pilot[f].notna().all()]
+    if args.depth_matched:
+        rng_d = np.random.default_rng(SEED)
+        keep_plates = []
+        for _, g in panel.groupby("Metadata_Source"):
+            keep_plates.extend(rng_d.permutation(np.unique(g.Metadata_Plate))[:4])
+        panel = panel[panel.Metadata_Plate.isin(keep_plates)].reset_index(drop=True)
     keep_src = [s for s, g in panel.groupby("Metadata_Source") if g.Metadata_ik14.nunique() >= MIN_COMPOUNDS]
     meta_cols = [
         "Metadata_Source",

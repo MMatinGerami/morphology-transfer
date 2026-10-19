@@ -58,4 +58,3 @@ within-source matching ceiling on test folds: fraction p<0.05 median 0.579, top-
  S1_procrustes                  0.413                0.313                 0.550
 S3_contrastive                  0.774                0.622                 0.956
 done
-DONE

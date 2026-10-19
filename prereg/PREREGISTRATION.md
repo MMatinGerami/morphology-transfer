@@ -703,3 +703,15 @@ over sources). H12 pre-named: contrastive minus Harmony +41 (38 to 44); line pai
 Harmony +9 (2 to 15); both changed, +2 (-1 to 4). Simulator with Spearman-Brown implemented: planted 0.3,
 0.6, 0.9 recovered as 0.30, 0.59, 0.87 (C9.7 now genuinely fixed; the earlier 1.18 factor was the
 uncorrected statistic).
+
+E3 (2026-10-19). A line descriptor from basal expression (HPA, DepMap) cannot be tested with the public
+data: a leave-one-line-out design needs at least two distinct target lines in training, and the available
+paired sets provide HepG2 (EU-OS, 2,444 compounds) and A549 (pilot, 256 compounds) only, in different
+laboratories and data sets. With one training line the descriptor is a constant and unidentifiable
+(E1.11). Recorded as the first data requirement of the internship: a third and fourth line paired with
+U2OS in one laboratory on the same compound set. Harmonisation benchmark re-run with JUMP sources
+subsampled to four plates (--depth-matched) to match the pilot's depth; results appended when available.
+Depth-matched harmonisation (JUMP sources subsampled to four plates): none 29%, Harmony 32%, sphering
+(pre-named) 34%, Procrustes 39%, contrastive 74% (bootstrap over laboratories 58 to 91%; ceiling in its own
+space 95%); pre-named gain +41 (38 to 45). Line pair unchanged (30% to 45% Procrustes, 73% contrastive);
+both changed 14% to 21%. The full-depth numbers stand.

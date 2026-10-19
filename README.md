@@ -147,7 +147,9 @@ can exceed by denoising), so it recovers about four fifths of the attainable lab
 label-free correction recovers a tenth. Across the line change inside one laboratory the pre-named
 Procrustes contrast gains 9 points and the aligner (not pre-named for that pair) reaches 73%; with
 laboratory and line changed together, 25% at best. Matched cosine is not a valid criterion here: Harmony
-raises it while matching stays flat, because it pulls laboratories together regardless of compound.
+raises it while matching stays flat, because it pulls laboratories together regardless of compound. With
+the JUMP laboratories subsampled to the pilot's four plates the picture is the same (none 29%, Harmony
+32%, contrastive 74%, ceiling 95%, pre-named gain +41).
 
 ### 6. Predicting the other line: a learned map beats copying, a nearest neighbour does as well
 

@@ -1,0 +1,61 @@
+/Users/matin/projects/ai-ml/morphology-transfer/scripts/23_harmonisation_benchmark.py:78: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  out[f"H_{k}"] = np.asarray(Zc)[:, k]
+position effects removed by per-plate median polish
+dropped 528 wells with missing or infinite features; clipped 31117 values to |z| <= 50
+24036 wells, 589 features, sources: ['source_10', 'source_11', 'source_13', 'source_2', 'source_3', 'source_4', 'source_5', 'source_6', 'source_7', 'source_8', 'source_9', 'pilot_A549', 'pilot_U2OS']
+fold 0 done
+fold 1 done
+fold 2 done
+fold 3 done
+fold 4 done
+within-source matching ceiling (split-half, all compounds): fraction p<0.05 median over sources 0.518; top-10 0.485 (chance 0.033)
+statistic                                    cosine_median  fraction_p<0.05  top10
+pair_type  method                                                                 
+lab        S1_procrustes                             0.216            0.394  0.595
+           S2_ridge                                  0.262            0.231  0.437
+           S3_contrastive                            0.539            0.735  0.825
+           U0_none                                   0.139            0.287  0.464
+           U1_source_standardise                     0.311            0.293  0.475
+           U2_sphering_dmso_eps0.1_prenamed          0.057            0.336  0.502
+           U2a_sphering_dmso_eps0.01                 0.035            0.282  0.454
+           U2c_sphering_dmso_eps1                    0.089            0.353  0.521
+           U3_harmony                                0.570            0.320  0.522
+lab_pilot  S1_procrustes                             0.109            0.274  0.533
+           S2_ridge                                  0.089            0.106  0.312
+           S3_contrastive                            0.124            0.297  0.509
+           U0_none                                   0.079            0.228  0.463
+           U1_source_standardise                     0.305            0.219  0.452
+           U2_sphering_dmso_eps0.1_prenamed          0.029            0.254  0.467
+           U2a_sphering_dmso_eps0.01                 0.018            0.211  0.440
+           U2c_sphering_dmso_eps1                    0.046            0.277  0.487
+           U3_harmony                                0.528            0.232  0.504
+lab_x_line S1_procrustes                             0.075            0.166  0.411
+           S2_ridge                                  0.066            0.085  0.293
+           S3_contrastive                            0.115            0.208  0.465
+           U0_none                                   0.039            0.142  0.353
+           U1_source_standardise                     0.196            0.152  0.398
+           U2_sphering_dmso_eps0.1_prenamed          0.023            0.145  0.379
+           U2a_sphering_dmso_eps0.01                 0.016            0.123  0.336
+           U2c_sphering_dmso_eps1                    0.028            0.157  0.389
+           U3_harmony                                0.457            0.152  0.423
+line       S1_procrustes                             0.295            0.445  0.762
+           S2_ridge                                  0.232            0.137  0.363
+           S3_contrastive                            0.464            0.734  0.914
+           U0_none                                   0.213            0.301  0.594
+           U1_source_standardise                     0.330            0.336  0.703
+           U2_sphering_dmso_eps0.1_prenamed          0.060            0.234  0.547
+           U2a_sphering_dmso_eps0.01                 0.040            0.242  0.457
+           U2c_sphering_dmso_eps1                    0.103            0.277  0.582
+           U3_harmony                                0.565            0.336  0.684
+H12 [lab]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.415 [0.379, 0.446]; chance top-10 about 0.17
+H12 [lab_x_line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.014 [-0.006, 0.034]; chance top-10 about 0.22
+H12 [line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.109 [0.047, 0.172]; chance top-10 about 0.20
+H12 [lab_pilot]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.065 [0.032, 0.098]; chance top-10 about 0.22
+within-source matching ceiling on test folds: fraction p<0.05 median 0.517, top-10 0.667 (candidates about 58)
+        method  fraction_p<0.05_point  ci_low_over_sources  ci_high_over_sources
+       U0_none                  0.287                0.207                 0.395
+    U3_harmony                  0.320                0.233                 0.433
+ S1_procrustes                  0.394                0.301                 0.520
+S3_contrastive                  0.735                0.584                 0.912
+done
+DONE2
