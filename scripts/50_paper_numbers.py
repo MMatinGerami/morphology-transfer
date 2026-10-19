@@ -188,6 +188,48 @@ def main() -> None:
     pil = zs[zs.held_out_target == "pilot_A549"].set_index("predictor").fraction_matched
     macros["zeroCopy"] = pct(pil["pilot_copy"])
     macros["zeroShot"] = pct(pil["pilot_zero_shot_a549_descriptor"])
+
+    # macros added after the second review (control-polish tables)
+    pr2 = pd.read_csv(T / "stage_d_predict_hepg2_summary_ctrlpolish.csv")
+
+    def gp2(pred, sub, st):
+        return float(pr2[(pr2.predictor == pred) & (pr2.subset == sub) & (pr2.statistic == st)].value.iloc[0])
+
+    macros["predCopy"] = pct(gp2("P0_identity", "all", "fraction_matched"))
+    macros["predMlp"] = pct(gp2("P5_mlp", "all", "fraction_matched"))
+    macros["predKnn"] = pct(gp2("P2_knn1", "all", "fraction_matched"))
+    macros["predMlpStrong"] = pct(gp2("P5_mlp", "strong_u2os", "fraction_matched"))
+    macros["predRidge"] = pct(gp2("P3_ridge", "all", "fraction_matched"))
+    macros["predPosition"] = pct(gp2("P6_position_only", "all", "fraction_matched"))
+    macros["predShuffled"] = pct(gp2("P7_mlp_shuffled_pairs", "all", "fraction_matched"))
+    macros["predCeiling"] = pct(gp2("ceiling", "all", "hepg2_split_half_fraction_matched"))
+    macros["predCeilingStrong"] = pct(gp2("ceiling", "strong_u2os", "hepg2_split_half_fraction_matched"))
+    macros["predGain"] = f"{100 * gp2('P5_mlp', 'minus_P0_identity', 'H17_paired_diff_matching'):.0f}"
+    macros["predGainRidge"] = f"{100 * gp2('P5_mlp', 'minus_P3_ridge', 'H17_paired_diff_matching'):.0f}"
+    macros["predKnnRho"] = num(gp2("P5_mlp", "knn_distance", "H18_spearman_signal_vs_error"))
+    macros["predCoverage"] = pct(gp2("P5_mlp", "conformal_scaffold_blocked", "coverage_on_test"))
+    macros["predBound"] = num(gp2("P5_mlp", "conformal_scaffold_blocked", "lower_bound_cosine_90_median"))
+    macros["predChance"] = pct(gp2("criterion", "all", "realised_chance"))
+    macros["nPredCompounds"] = str(int(pr2[(pr2.predictor == "P5_mlp") & (pr2.subset == "all") & (pr2.statistic == "fraction_matched")].n.iloc[0]))
+    pdg = pd.read_csv(T / "position_diagnostics.csv")
+
+    def dg(variant, comp):
+        return float(pdg[(pdg.variant == variant) & (pdg.comparison == comp)].cosine.iloc[0])
+
+    macros["dmsoRaw"] = num(dg("raw", "same position, A549 vs U2OS"))
+    macros["dmsoPolishAll"] = num(dg("polish_all_wells", "same position, A549 vs U2OS"))
+    macros["dmsoPolishCtrl"] = num(dg("polish_control_only", "same position, A549 vs U2OS"))
+    macros["jumpBetweenRaw"] = num(dg("raw", "between sources (different layouts)"))
+    macros["jumpBetweenAll"] = num(dg("polish_all_wells", "between sources (different layouts)"))
+    macros["jumpBetweenCtrl"] = num(dg("polish_control_only", "between sources (different layouts)"))
+    zs2 = pd.read_csv(T / "stage_d_zero_shot_line_ctrlpolish.csv")
+    site = zs2[zs2.held_out_target != "pilot_A549"].groupby("predictor").fraction_matched.median()
+    macros["zeroSiteCopy"] = pct(site["copy"])
+    macros["zeroSiteOwn"] = pct(site["zero_shot_own_descriptor"])
+    macros["zeroSiteInContext"] = pct(site["in_context"])
+    pil = zs2[zs2.held_out_target == "pilot_A549"].set_index("predictor").fraction_matched
+    macros["zeroCopy"] = pct(pil["pilot_copy"])
+    macros["zeroShot"] = pct(pil["pilot_zero_shot_a549_descriptor"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w") as f:
         for k, v in macros.items():
