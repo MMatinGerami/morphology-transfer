@@ -158,8 +158,9 @@ def main() -> None:
     )
     macros["hContrastiveSrcLo"] = pct(sbs.loc["S3_contrastive", "ci_low_over_sources"])
     macros["hContrastiveSrcHi"] = pct(sbs.loc["S3_contrastive", "ci_high_over_sources"])
+    dm0 = pd.read_csv(T / "stage_c_harmonisation_dmso_control_polished_depth4_ctrlpolish.csv")
     dm = (
-        pd.read_csv(T / "stage_c_harmonisation_dmso_control_polished_depth4_ctrlpolish.csv")
+        dm0[dm0.shared_layout]
         .groupby("space")[["dmso_same_position_cosine", "dmso_same_position_matched"]]
         .median()
     )
@@ -167,12 +168,39 @@ def main() -> None:
     macros["hDmsoAlignMatch"] = pct(dm.loc["contrastive_64d", "dmso_same_position_matched"])
     macros["hDmsoFeatCos"] = num(dm.loc["features", "dmso_same_position_cosine"])
     macros["hDmsoFeatMatch"] = pct(dm.loc["features", "dmso_same_position_matched"])
+    dmx = pd.read_csv(T / "stage_c_harmonisation_dmso_control_polished_depth4_ctrlpolish.csv")
+    dmx = (
+        dmx[~dmx.shared_layout]
+        .groupby("space")[["dmso_same_position_cosine", "dmso_same_position_matched"]]
+        .median()
+    )
+    macros["hDmsoXAlignMatch"] = pct(dmx.loc["contrastive_64d", "dmso_same_position_matched"])
+    macros["hDmsoXFeatMatch"] = pct(dmx.loc["features", "dmso_same_position_matched"])
+    macros["hDmsoXAlignCos"] = num(dmx.loc["contrastive_64d", "dmso_same_position_cosine"])
     lp = pd.read_csv(T / "stage_c_harmonisation_line_pairs_by_layout_polished_depth4_ctrlpolish.csv")
     other = lp[(lp.source_b != "pilot_U2OS") & (lp.source_b != "source_9")]
     macros["hContrastiveLineOtherLo"] = pct(other.S3_contrastive.min())
     macros["hContrastiveLineOtherHi"] = pct(other.S3_contrastive.max())
     macros["hNoneLineOtherLo"] = pct(other.U0_none.min())
     macros["hNoneLineOtherHi"] = pct(other.U0_none.max())
+    lf = pd.read_csv(T / "stage_c_line_effect_layout_free_polished_depth4_ctrlpolish.csv")
+    r = lf[(lf.subset == "all_sources") & (lf.method == "U0_none") & (lf.statistic == "match")].iloc[0]
+    macros["lfLabOnly"] = pct(r.lab_only)
+    macros["lfLabLine"] = pct(r.lab_and_line)
+    macros["lfDiff"] = f"{100 * r.paired_diff_line:.0f}"
+    macros["lfDiffLo"] = f"{100 * r.ci_low:.0f}"
+    macros["lfDiffHi"] = f"{100 * r.ci_high:.0f}"
+    macros["lfKept"] = num(r.fraction_kept_across_line)
+    rc = lf[(lf.subset == "all_sources") & (lf.method == "S3_contrastive") & (lf.statistic == "match")].iloc[
+        0
+    ]
+    macros["lfKeptAligned"] = num(rc.fraction_kept_across_line)
+    cf_feat = cf[cf.space == "features"]
+    pil = (
+        cf_feat[cf_feat.source.isin(["pilot_A549", "pilot_U2OS"])].groupby("source").fraction_matched.median()
+    )
+    line_u0 = float(fr[(fr.method == "U0_none") & (fr.pair_type == "line")].value.iloc[0])
+    macros["lfKeptShared"] = num(line_u0 / pil.mean())
     # Stage D
     gl = pd.read_csv(T / "stage_d_guide_level_summary_ctrlpolish.csv")
     r96 = gl[(gl.time_h == 96) & (gl.subset == "all")].iloc[0]

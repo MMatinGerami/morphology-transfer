@@ -323,7 +323,10 @@ def main():
         c = s3_contrastive(wells, feats, set(train_ids), quick=args.quick)
         cf = [x for x in c.columns if x.startswith("C_")]
         cons_c = consensus_by_source(c, cf)
-        for la, lb in (("pilot_A549", "pilot_U2OS"),):
+        dmso_pairs = [("pilot_A549", "pilot_U2OS")] + [
+            (pl, js) for pl in PILOT_SOURCES for js in jump_sources
+        ]
+        for la, lb in dmso_pairs:  # the first pair shares a layout; the others do not
             da = c[(c.Metadata_Source == la) & c.Metadata_is_negcon]
             db = c[(c.Metadata_Source == lb) & c.Metadata_is_negcon]
             if len(da) and len(db):
@@ -344,6 +347,7 @@ def main():
                             "fold": fold,
                             "pair": f"{la}|{lb}",
                             "space": space,
+                            "shared_layout": lb == "pilot_U2OS",
                             "dmso_same_position_cosine": float(r_.cosine.median()),
                             "dmso_same_position_matched": float((r_.rank_a_to_b <= kd).mean()),
                             "n_positions": len(r_),
@@ -552,10 +556,13 @@ def main():
     if dmso_control:
         dc = (
             pd.DataFrame(dmso_control)
-            .groupby("space")[["dmso_same_position_cosine", "dmso_same_position_matched"]]
+            .groupby(["shared_layout", "space"])[["dmso_same_position_cosine", "dmso_same_position_matched"]]
             .median()
         )
-        print("DMSO same-position control, pilot A549 vs U2OS:\n" + dc.round(3).to_string())
+        print(
+            "DMSO same-position control (shared layout = pilot pair; else pilot vs JUMP):\n"
+            + dc.round(3).to_string()
+        )
     pp = res[
         res.pair_type.isin(["lab_x_line", "line"])
         & res.method.isin(["U0_none", "S1_procrustes", "S3_contrastive"])

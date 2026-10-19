@@ -16,7 +16,7 @@ stage_a: ## pilot: download, build, concordance (polished), biology
 stage_b: ## cross-dataset (JUMP, LINCS, RxRx3-core)
 	$(PY) scripts/10_download_stage_b.py && $(PY) scripts/11_build_stage_b_table.py && $(PY) scripts/12_stage_b_concordance.py
 stage_c: ## site vs line, harmonisation, EU-OPENSCREEN replication
-	$(PY) scripts/20_download_jump_target2.py && $(PY) scripts/21_build_target2_panel.py && $(PY) scripts/22_site_vs_line.py --polished && $(PY) scripts/23_harmonisation_benchmark.py --polished && $(PY) scripts/24_build_euos_panel.py && $(PY) scripts/25_euos_site_vs_line.py --polished
+	$(PY) scripts/20_download_jump_target2.py && $(PY) scripts/21_build_target2_panel.py && $(PY) scripts/22_site_vs_line.py --polished && $(PY) scripts/23_harmonisation_benchmark.py --polished && $(PY) scripts/23_harmonisation_benchmark.py --polished --depth-matched && $(PY) scripts/26_line_effect_layout_free.py --depth-matched && $(PY) scripts/24_build_euos_panel.py && $(PY) scripts/25_euos_site_vs_line.py --polished
 stage_d: ## guide-level knockouts, prediction, zero-shot line
 	$(PY) scripts/30_guide_level_crispr.py && $(PY) scripts/31_knockout_copy_number.py && $(PY) scripts/32_predict_other_line.py && $(PY) scripts/33_zero_shot_line.py
 simulate: ## ground-truth simulator benchmark of the statistics

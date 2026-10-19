@@ -24,7 +24,10 @@ known to differ. Three independent strict reviews; every finding and fix is in t
    every feature on cell count). Tubulin and kinase inhibitors transfer; receptor ligands do not.
 2. **A laboratory change removes a comparable share** (27% vs 36% matching on the same 227 compounds,
    laboratories subsampled to the pilot's depth). Which loss is larger changes sign between defensible
-   corrections, so I do not claim an ordering; the two losses compose multiplicatively.
+   corrections, so I do not claim an ordering; the two losses compose multiplicatively. Where no plate
+   position is shared at all (the pilot's two lines each against the JUMP laboratories), a line change
+   keeps 0.67 of what survives a laboratory change, against 0.60 of the ceiling on the shared-layout
+   pair, so the line estimate is not a layout artefact.
 3. **Across public datasets identity is near chance, activity survives** (8 to 13% vs Spearman 0.43 to
    0.49), and a scaffold-blocked linear map matches 4 to 12% against 5% chance.
 4. **A bridge plate removes most of the laboratory loss on unseen compounds.** Contrastive alignment on

@@ -51,11 +51,13 @@ H12 [lab]: S3_contrastive minus U3_harmony, matching fraction on held-out compou
 H12 [lab_x_line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.026 [0.001, 0.053]
 H12 [line]: S1_procrustes minus U3_harmony, matching fraction on held-out compounds: 0.082 [0.012, 0.148]
 H12 [lab_pilot]: S3_contrastive minus U3_harmony, matching fraction on held-out compounds: 0.085 [0.050, 0.122]
-DMSO same-position control, pilot A549 vs U2OS:
-                 dmso_same_position_cosine  dmso_same_position_matched
-space                                                                 
-contrastive_64d                      0.404                       0.641
-features                             0.109                       0.250
+DMSO same-position control (shared layout = pilot pair; else pilot vs JUMP):
+                               dmso_same_position_cosine  dmso_same_position_matched
+shared_layout space                                                                 
+False         contrastive_64d                      0.070                       0.111
+              features                            -0.009                       0.089
+True          contrastive_64d                      0.404                       0.641
+              features                             0.109                       0.250
 line change by pair (shared layout only for pilot_A549|pilot_U2OS):
 method                 S1_procrustes  S3_contrastive  U0_none
 source_a   source_b                                          

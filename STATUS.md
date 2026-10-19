@@ -33,6 +33,9 @@ Last updated: 2026-10-19 (after the second review)
   (the sign flips between defensible corrections) and no ordering is claimed.
 - Across public datasets compound identity is near chance (8 to 13%) while activity transfers
   (Spearman 0.43 to 0.49).
+- Free of any shared plate position (pilot lines against the JUMP laboratories), a line change keeps 0.67
+  of what survives a laboratory change (26% to 17% matched, -8.5 points, -11 to -5), against 0.60 of the
+  ceiling on the shared-layout pilot pair: the headline line estimate is reproduced without layout.
 - A bridge plate with a supervised contrastive aligner recovers a large part of the laboratory loss on
   held-out compounds (31% to 76% depth-matched, pre-named gain over Harmony +42, 39 to 45; bootstrap over laboratories
   58 to 91%), a few points across a line change where layouts differ (the shared-layout pilot pair is

@@ -739,5 +739,18 @@ E4 (2026-10-19, third independent review). Findings that changed numbers or clai
    9 of 25 at 48 h, not 6); multiplicativity numbers from the depth-matched table (+0.02, -0.09); "ridge
    retrieves at chance" replaced by 4 to 12% against 5%; essentiality n stated; artefact table split;
    proposal dated 19 October with the Avité arXiv id; laboratory pairs stated as scored in both directions.
-Not done: a same-position DMSO control across sources with different layouts (should sit at chance in
-both spaces); listed as the next control.
+Done next (E5): the cross-layout DMSO control, see E5.
+
+E5 (2026-10-19, post-hoc, specified after the third review). Two additions.
+1. A layout-free line effect (`scripts/26`): pilot U2OS vs each JUMP laboratory (laboratory change)
+   against pilot A549 vs the same laboratories (laboratory and line change), paired per compound and
+   laboratory, scaffold-blocked bootstrap and bootstrap over laboratories, with and without source_9.
+   The two marginal fractions (26% and 17%) were visible in the benchmark output before the analysis was
+   specified; the paired statistics and intervals were not. Decision rule: if the fraction kept across the
+   line (lab-and-line over lab-only) lies within 0.15 of the shared-layout pilot estimate (line matching
+   over the within-line ceiling), the pilot estimate is taken as not layout-driven. Result: 0.67 against
+   0.60; paired difference -8.5 points (-11 to -6). Passed.
+2. The DMSO same-position control extended to the different-layout pairs (pilot vs each JUMP source), in
+   features and in the aligned space; expected at chance. Result (depth-matched, 22 pairs): features 9%
+   matched (chance 6%), cosine -0.01; aligned 11%, cosine 0.07. Passed: the aligner learns layout only
+   where a layout is shared.

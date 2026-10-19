@@ -84,6 +84,16 @@ quarter to a third of compounds retrievable, and both together leave a tenth of 
 with multiplicative composition (paired difference from the product +0.02, -0.004 to 0.04) and not with a
 "minimum of the two" model (-0.09, -0.11 to -0.07).
 
+**The line effect without any shared plate position** (`scripts/26`, post-hoc, prereg E5). The benchmark
+holds a contrast in which nothing shares a layout: the pilot's U2OS against each JUMP laboratory
+(laboratory changes) and the pilot's A549 against the same laboratories (laboratory and line change),
+same compounds, laboratories, folds and criterion. Matching falls from 26% to 17%, paired difference
+-8.5 points (-11 to -5, scaffold-blocked; -9 over laboratories), the same without the failed source: a
+line change keeps 0.67 of what survives a laboratory change. The shared-layout pilot pair keeps 0.60 of
+its within-line ceiling, so the headline line estimate is reproduced where no position is shared, and
+the residual layout signal in the pilot does not drive it. In the aligned space the line change keeps
+0.76, the aligner's gain across a line being a few points.
+
 Inside EU-OPENSCREEN (one consortium, one plate map, column effects not identifiable from its DMSO
 layout), identity matching for U2OS versus HepG2 in one laboratory is 11 to 17% against 26 to 41% for
 HepG2 across four sites, in every polish mode (`scripts/25`). The sites behave close to technical
@@ -157,7 +167,9 @@ third review asked for shows that the aligner amplifies that artefact: DMSO well
 in A549 and U2OS, never used in training, match 64% of the time in the aligner's 64-dimensional space
 (median cosine 0.40) against 25% (0.11) in the corrected features
 (`stage_c_harmonisation_dmso_control_*.csv`). The 82% on that pair is therefore an upper bound that
-mixes biology with layout. On the eleven A549-to-JUMP-U2OS pairs, where layouts differ, the aligner
+mixes biology with layout. Where layouts differ (pilot versus each JUMP laboratory, 22 pairs) the same
+control sits at chance: 9% matched in features (chance 6%, cosine -0.01) and 11% in the aligned space
+(cosine 0.07), so the aligner learns layout only where a layout is shared. On the eleven A549-to-JUMP-U2OS pairs, where layouts differ, the aligner
 gives 19 to 27% against 12 to 22% uncorrected (`stage_c_harmonisation_line_pairs_by_layout_*.csv`; the
 failed source_9 is excluded from that range: it reaches 63% from 5%, which says only that the aligner
 can learn a source whose own replicates do not agree). What the bridge recovers across a line change is

@@ -26,7 +26,8 @@ laboratory. We measured both on the same compounds, the same named CellProfiler 
 removing plate-position artefacts with a correction estimated from control wells and calibrated on data where
 layouts are known to differ. Inside one laboratory about a third of compounds (\pilotMatchFourEight{} at 48 h)
 keep their signature across a change from A549 to U2OS, mostly through proliferation-related morphology
-(\pilotMatchResidFourEight{} after regressing every feature on cell count). A change of laboratory removes a
+(\pilotMatchResidFourEight{} after regressing every feature on cell count); where no plate position is
+shared, a line change keeps \lfKept{} of what survives a laboratory change. A change of laboratory removes a
 comparable share (\siteMatch{} against \lineMatch{} matching on the same \nCompoundsSiteLine{} compounds,
 laboratories subsampled to the pilot's depth); which loss is larger changes sign between defensible
 corrections and is not claimed; the two losses compose multiplicatively (joint noise-corrected \ncBoth{},
@@ -95,7 +96,12 @@ laboratories subsampled to the pilot's four plates: same laboratory, other line,
 (noise-corrected \ncLine{}), \lineMatch{} matching; same line, other laboratory, \siteCos{}
 (\ncSite{}), \siteMatch{}; both changes, \bothCos{} (\ncBoth{}). The paired difference line minus
 laboratory is \lineMinusSite{} (\lineMinusSiteNoNine{} without one failed source) under this correction and
-of the opposite sign under the all-well correction; no ordering is claimed. The joint loss equals the
+of the opposite sign under the all-well correction; no ordering is claimed. A contrast in which no
+plate position is shared, the pilot's U2OS against each JUMP laboratory versus the pilot's A549 against
+the same laboratories, gives \lfLabOnly{} against \lfLabLine{} matched (paired difference \lfDiff{} points,
+\lfDiffLo{} to \lfDiffHi{}): a line change keeps \lfKept{} of what survives a laboratory change, against
+\lfKeptShared{} of the within-line ceiling on the shared-layout pilot pair, so the line estimate is
+reproduced free of layout. The joint loss equals the
 product of the single losses (paired difference \multProduct{}) and not their minimum (\multMin{}). In
 EU-OPENSCREEN, identity matching for U2OS against HepG2 in one laboratory is \euLine{} against \euSite{}
 for HepG2 across four sites that share one plate set; column effects are not identifiable from its control
@@ -116,7 +122,9 @@ laboratory, where the two lines share a plate layout, the methods give \hNoneLin
 \hContrastiveLine{}; but DMSO wells at the same position in the two lines, never used in training, match
 \hDmsoAlignMatch{} of the time in the aligned space (median cosine \hDmsoAlignCos{}) against
 \hDmsoFeatMatch{} (\hDmsoFeatCos{}) in the corrected features, so the aligner amplifies the layout
-artefact and that number is an upper bound. On the eleven line-change pairs whose layouts differ, the
+artefact and that number is an upper bound; across the 22 pilot-to-JUMP pairs whose layouts differ the
+same control sits at chance (\hDmsoXFeatMatch{} in features, \hDmsoXAlignMatch{} aligned, cosine
+\hDmsoXAlignCos{}). On the eleven line-change pairs whose layouts differ, the
 aligner gives \hContrastiveLineOtherLo{} to \hContrastiveLineOtherHi{} against \hNoneLineOtherLo{} to
 \hNoneLineOtherHi{} uncorrected; with laboratory and line changed together, \hNoneBoth{} to
 \hContrastiveBoth{}.

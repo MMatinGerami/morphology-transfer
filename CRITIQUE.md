@@ -118,5 +118,10 @@ line is untested; the simulated laboratory effect is milder than the real one.
 4. "Seven essential genes, no interval." Interval written; the claim keeps its 'twice' with n stated.
 5. Numerical and wording errors (zero-shot copy range, mechanism counts without time point, ridge 'at
    chance', multiplicativity numbers from the wrong table). Fixed.
-Recorded as limitation: no cross-layout DMSO control yet; source_9 behaves as a learnable but
-non-replicating source under the aligner.
+6. Self-raised after the review: "every line-change number comes from one shared-layout pair." Answered
+   with a layout-free contrast (pilot U2OS vs JUMP laboratories against pilot A549 vs the same
+   laboratories): a line change keeps 0.67 of what survives a laboratory change, against 0.60 of the
+   ceiling on the pilot pair, so the headline line estimate is not layout-driven (prereg E5.1). The
+   cross-layout DMSO control sits at chance in both spaces (E5.2).
+Recorded as limitation: source_9 behaves as a learnable but non-replicating source under the aligner;
+the layout-free line estimate is measured on top of a laboratory change.
