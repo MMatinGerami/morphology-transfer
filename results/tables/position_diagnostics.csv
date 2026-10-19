@@ -1,0 +1,23 @@
+part,variant,comparison,cosine,frac_p<0.05,n,matched_cosine,near_mismatch_cosine,far_mismatch_cosine,frac_p<0.05_vs_far,frac_p<0.05_vs_near
+a_pilot_dmso,raw,"same position, A549 vs U2OS",0.24134434638200114,0.296875,64,,,,,
+a_pilot_dmso,raw,"same position, A549 plate halves",0.6003466046000507,0.734375,64,,,,,
+a_pilot_dmso,raw,"same position, U2OS plate halves",0.2604722437954401,0.34375,64,,,,,
+b_pilot_compounds_structured_null,raw,A549 vs U2OS,,,260,0.31463484483626936,0.07759489864638697,0.01172042538501292,0.49230769230769234,0.25384615384615383
+a_pilot_dmso,polish_all_wells,"same position, A549 vs U2OS",0.16940160565628504,0.15625,64,,,,,
+a_pilot_dmso,polish_all_wells,"same position, A549 plate halves",0.493622192881052,0.625,64,,,,,
+a_pilot_dmso,polish_all_wells,"same position, U2OS plate halves",0.27600102021421924,0.34375,64,,,,,
+b_pilot_compounds_structured_null,polish_all_wells,A549 vs U2OS,,,260,0.2075157586414625,-0.004949833220929754,0.004252559881828535,0.3384615384615385,0.25769230769230766
+a_pilot_dmso,polish_control_only,"same position, A549 vs U2OS",0.09128127417819662,0.140625,64,,,,,
+a_pilot_dmso,polish_control_only,"same position, A549 plate halves",0.2569160446838037,0.28125,64,,,,,
+a_pilot_dmso,polish_control_only,"same position, U2OS plate halves",0.0742842671992012,0.125,64,,,,,
+b_pilot_compounds_structured_null,polish_control_only,A549 vs U2OS,,,260,0.185519438419899,0.0316388028428157,0.009527516971911808,0.36538461538461536,0.25
+a_pilot_dmso,polish_all_plus_local5,"same position, A549 vs U2OS",0.17394067810414535,0.15625,64,,,,,
+a_pilot_dmso,polish_all_plus_local5,"same position, A549 plate halves",0.5214234918864261,0.640625,64,,,,,
+a_pilot_dmso,polish_all_plus_local5,"same position, U2OS plate halves",0.27666498733881717,0.3125,64,,,,,
+b_pilot_compounds_structured_null,polish_all_plus_local5,A549 vs U2OS,,,260,0.19562799204623382,-0.003129157919587215,0.004481199363586756,0.33076923076923076,0.23846153846153847
+c_jump_deep_sources,raw,"within source, plate halves (shared layout)",0.846425638338792,0.9717607973421927,302,,,,,
+c_jump_deep_sources,raw,between sources (different layouts),0.38831634283326544,0.5083056478405316,302,,,,,
+c_jump_deep_sources,polish_all_wells,"within source, plate halves (shared layout)",0.8137272540564944,0.9352159468438539,302,,,,,
+c_jump_deep_sources,polish_all_wells,between sources (different layouts),0.510939106878751,0.717607973421927,302,,,,,
+c_jump_deep_sources,polish_control_only,"within source, plate halves (shared layout)",0.7128320236763678,0.8222591362126246,302,,,,,
+c_jump_deep_sources,polish_control_only,between sources (different layouts),0.3858240775991739,0.5548172757475083,302,,,,,

@@ -57,7 +57,7 @@ def test_cross_context_random_is_near_chance():
 
 
 def test_noise_corrected_handles_floor():
-    out = cc.noise_corrected(np.array([0.5, 0.5]), np.array([1.0, 0.001]), np.array([0.25, 1.0]))
+    out = cc.noise_corrected(np.array([0.5, 0.5]), np.array([1.0, 0.001]), np.array([0.25, 1.0]), brown=False)
     assert np.isclose(out[0], 1.0) and np.isnan(out[1])
 
 
@@ -147,3 +147,26 @@ def test_polish_wells_runs_on_frame():
     df.loc[df.Metadata_Well.str.startswith("A"), "f1"] += 5
     out = cc.polish_wells(df, ["f1", "f2"])
     assert abs(out.loc[out.Metadata_Well.str.startswith("A"), "f1"].median() - out.f1.median()) < 0.5
+
+
+def test_spearman_brown_raises_split_half_reliability():
+    r = cc.spearman_brown(np.array([0.5, 0.8]))
+    assert np.allclose(r, [2 * 0.5 / 1.5, 2 * 0.8 / 1.8])
+
+
+def test_control_only_polish_uses_controls_and_removes_row_effect():
+    rng = np.random.default_rng(11)
+    wells = [f"{chr(65 + r)}{c + 1:02d}" for r in range(16) for c in range(24)]
+    df = pd.DataFrame(
+        {
+            "Metadata_Plate": "P1",
+            "Metadata_Well": wells,
+            "Metadata_is_negcon": [c < 4 for r in range(16) for c in range(24)],
+            "f1": 0.3 * rng.normal(size=384),
+        }
+    )
+    df.loc[df.Metadata_Well.str.startswith("A"), "f1"] += 5
+    out = cc.polish_wells(df, ["f1"], control_only=True)
+    # with four control wells per row the row estimate is noisy (about 0.3 / sqrt(4) * 1.25), so the test
+    # allows a residual of that order rather than exact removal
+    assert abs(out.loc[out.Metadata_Well.str.startswith("A"), "f1"].median() - out.f1.median()) < 0.6

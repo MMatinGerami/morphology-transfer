@@ -1,0 +1,2 @@
+/Users/matin/projects/ai-ml/morphology-transfer/scripts/23_harmonisation_benchmark.py:78: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+  out[f"H_{k}"] = np.asarray(Zc)[:, k]

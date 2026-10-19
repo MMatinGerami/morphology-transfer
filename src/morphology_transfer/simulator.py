@@ -55,6 +55,13 @@ class SimConfig:
     count_effect: float = 0.0  # size of the shared toxicity direction per unit count deviation
     lab_scale_sd: float = 0.0  # per-feature multiplicative lab effect (log-normal sd)
     lab_offset_sd: float = 0.0  # per-feature additive lab effect
+    lab_warp: float = 0.0  # non-linear per-feature warp in labs other than lab 0: x -> x + warp * tanh(x)
+    feature_rank: int = (
+        0  # 0 = i.i.d. features; otherwise effects live in a feature_rank-dimensional subspace
+    )
+    layout_by_activity: bool = (
+        False  # active compounds fill plate rows in order (compound-position confounding)
+    )
     lab_mixing: float = (
         0.0  # feature mixing by a random rotation in labs other than lab 0 (0 = none, 1 = full)
     )
@@ -72,16 +79,22 @@ def simulate(cfg: SimConfig, n_lines: int = 2, n_labs: int = 1) -> tuple[pd.Data
     nC, nF = cfg.n_compounds, cfg.n_features
     feats = [f"f{i}" for i in range(nF)]
     active = rng.random(nC) >= cfg.inactive_frac
-    S1 = rng.normal(0, cfg.effect_sd, size=(nC, nF)) * active[:, None]
-    indep = rng.normal(0, cfg.effect_sd, size=(nC, nF)) * active[:, None]
+    if cfg.feature_rank and cfg.feature_rank < nF:
+        basis, _ = np.linalg.qr(rng.normal(size=(nF, cfg.feature_rank)))
+        basis = basis.T * np.sqrt(nF / cfg.feature_rank)
+
+        def draw(n):
+            return rng.normal(0, cfg.effect_sd, size=(n, cfg.feature_rank)) @ basis
+    else:
+
+        def draw(n):
+            return rng.normal(0, cfg.effect_sd, size=(n, nF))
+
+    S1 = draw(nC) * active[:, None]
+    indep = draw(nC) * active[:, None]
     S = {0: S1, 1: cfg.rho_line * S1 + np.sqrt(max(0.0, 1 - cfg.rho_line**2)) * indep}
     for l in range(2, n_lines):
-        S[l] = (
-            cfg.rho_line * S1
-            + np.sqrt(max(0.0, 1 - cfg.rho_line**2))
-            * rng.normal(0, cfg.effect_sd, size=(nC, nF))
-            * active[:, None]
-        )
+        S[l] = cfg.rho_line * S1 + np.sqrt(max(0.0, 1 - cfg.rho_line**2)) * draw(nC) * active[:, None]
     generic = {l: rng.normal(0, cfg.generic_sd, size=nF) for l in range(n_lines)}
     carries_generic = rng.random(nC) < cfg.generic_frac
     count = 1 + rng.normal(0, cfg.count_sd, size=nC) * active
@@ -128,11 +141,20 @@ def simulate(cfg: SimConfig, n_lines: int = 2, n_labs: int = 1) -> tuple[pd.Data
         for l in range(n_lines):
             for p in range(cfg.n_plates):
                 layout_seed = cfg.seed if cfg.shared_layout else rng.integers(1 << 30)
-                lay = np.random.default_rng(layout_seed).permutation(n_cmp_pos)[:nC] + cfg.n_dmso_per_plate
+                if cfg.layout_by_activity:
+                    order = np.argsort(-np.linalg.norm(S1, axis=1))
+                    lay = np.empty(nC, dtype=int)
+                    lay[order] = np.arange(nC) + cfg.n_dmso_per_plate
+                else:
+                    lay = (
+                        np.random.default_rng(layout_seed).permutation(n_cmp_pos)[:nC] + cfg.n_dmso_per_plate
+                    )
                 plate = f"lab{b}_line{l}_plate{p}"
                 for q in range(cfg.n_dmso_per_plate):
                     x = generic[l] * 0 + pos_art[(l, b)][q] + rng.normal(0, cfg.noise_sd, size=nF)
                     x = (x @ lab_mix[b]) * lab_scale[b] + lab_offset[b]
+                    if b > 0 and cfg.lab_warp:
+                        x = x + cfg.lab_warp * np.tanh(x)
                     rows.append(
                         {
                             "Metadata_Source": f"lab{b}_line{l}",
@@ -156,6 +178,8 @@ def simulate(cfg: SimConfig, n_lines: int = 2, n_labs: int = 1) -> tuple[pd.Data
                         + rng.normal(0, cfg.noise_sd, size=nF)
                     )
                     x = (x @ lab_mix[b]) * lab_scale[b] + lab_offset[b]
+                    if b > 0 and cfg.lab_warp:
+                        x = x + cfg.lab_warp * np.tanh(x)
                     rows.append(
                         {
                             "Metadata_Source": f"lab{b}_line{l}",

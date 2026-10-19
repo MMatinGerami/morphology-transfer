@@ -157,16 +157,32 @@ def retrieval_summary(ranks: np.ndarray, n_candidates: int) -> dict[str, float]:
     }
 
 
+def spearman_brown(r_half: np.ndarray) -> np.ndarray:
+    """Reliability of the full replicate set from split-half reliability: 2r / (1 + r)."""
+    r = np.clip(np.asarray(r_half, dtype=float), -0.999, 1.0)
+    return 2 * r / (1 + r)
+
+
 def noise_corrected(
-    cos: np.ndarray, ceil_a: np.ndarray, ceil_b: np.ndarray, floor: float = 0.05
+    cos: np.ndarray,
+    ceil_a: np.ndarray,
+    ceil_b: np.ndarray,
+    floor: float = 0.05,
+    brown: bool = True,
 ) -> np.ndarray:
     """Divide observed cross-context cosine by the geometric mean of the two replicate ceilings.
 
-    Ceilings below `floor` make the ratio meaningless; those items return NaN. Ratios are clipped to [-1, 1.5]
-    so that a few noisy items cannot dominate summaries (the clip bound is reported).
+    Split-half ceilings are first raised to full-set reliability by the Spearman-Brown formula
+    (brown=True), because the cross-context cosine uses all replicates while the ceiling compares halves.
+    Ceilings below `floor` make the ratio meaningless; those items return NaN. Ratios are clipped to
+    [-1, 1.5]; callers report the clipped fraction and the number of items dropped by the floor.
     """
-    ca = np.clip(np.asarray(ceil_a, dtype=float), 0, 1)
-    cb = np.clip(np.asarray(ceil_b, dtype=float), 0, 1)
+    ca = np.asarray(ceil_a, dtype=float)
+    cb = np.asarray(ceil_b, dtype=float)
+    if brown:
+        ca, cb = spearman_brown(ca), spearman_brown(cb)
+    ca = np.clip(ca, 0, 1)
+    cb = np.clip(cb, 0, 1)
     denom = np.sqrt(ca * cb)
     out = np.where(denom >= floor, np.asarray(cos) / np.maximum(denom, EPS), np.nan)
     return np.clip(out, -1.0, 1.5)
@@ -402,6 +418,8 @@ def polish_wells(
     plate_col: str = "Metadata_Plate",
     well_col: str = "Metadata_Well",
     local_size: int = 0,
+    control_only: bool | None = None,
+    control_col: str = "Metadata_is_negcon",
 ) -> pd.DataFrame:
     """Remove per-plate position effects from every feature: Tukey median polish (row and column
     effects), then optionally a local neighbourhood median (size x size, well excluded) for spatial
@@ -411,6 +429,14 @@ def polish_wells(
     separately; residuals are written back.
     """
     out = df.copy()
+    if control_only is None:
+        import os
+
+        control_only = os.environ.get("MT_POLISH", "all") == "control"
+    if control_only:
+        if control_col not in out.columns and "Metadata_control_type" in out.columns:
+            out[control_col] = out["Metadata_control_type"].eq("negcon")
+        return _polish_from_controls(out, feats, plate_col, well_col, control_col)
     rows = out[well_col].str.extract(r"^([A-Za-z]+)")[0]
     cols = out[well_col].str.extract(r"(\d+)$")[0].astype(int)
     row_idx = rows.map(lambda s: sum((ord(ch.upper()) - 64) * 26**k for k, ch in enumerate(reversed(s))) - 1)
@@ -428,3 +454,50 @@ def polish_wells(
             X[idx, j] = res[r, c]
     out[feats] = X
     return out
+
+
+def _polish_from_controls(out, feats, plate_col, well_col, control_col):
+    """Row and column effects estimated from control (DMSO) wells only, so that no treated well
+    contributes to what is subtracted from it. Rows or columns without control wells get the median of
+    the estimated effects of the others (zero when none exist)."""
+    rows = out[well_col].str.extract(r"^([A-Za-z]+)")[0]
+    cols = out[well_col].str.extract(r"(\d+)$")[0].astype(int)
+    row_idx = rows.map(
+        lambda s: sum((ord(ch.upper()) - 64) * 26**k for k, ch in enumerate(reversed(s))) - 1
+    ).to_numpy()
+    col_idx = (cols - 1).to_numpy()
+    X = np.array(out[feats].to_numpy(float), copy=True)
+    ctrl = out[control_col].to_numpy(bool)
+    for idx in out.groupby(plate_col).indices.values():
+        c_idx = idx[ctrl[idx]]
+        if len(c_idx) < 4:
+            continue
+        Xc = X[c_idx]
+        overall = np.median(Xc, axis=0)
+        Xc = Xc - overall
+        r_eff = {}
+        for r in np.unique(row_idx[c_idx]):
+            r_eff[r] = np.median(Xc[row_idx[c_idx] == r], axis=0)
+        r_fill = np.median(np.array(list(r_eff.values())), axis=0) if r_eff else np.zeros(len(feats))
+        Xc2 = Xc - np.array([r_eff.get(r, r_fill) for r in row_idx[c_idx]])
+        c_eff = {}
+        for c in np.unique(col_idx[c_idx]):
+            c_eff[c] = np.median(Xc2[col_idx[c_idx] == c], axis=0)
+        c_fill = np.median(np.array(list(c_eff.values())), axis=0) if c_eff else np.zeros(len(feats))
+        R = np.array([r_eff.get(r, r_fill) for r in row_idx[idx]])
+        C = np.array([c_eff.get(c, c_fill) for c in col_idx[idx]])
+        X[idx] = X[idx] - overall - R - C
+    out[feats] = X
+    return out
+
+
+def match_rule(n_candidates: int, rate: float = 0.05) -> tuple[int, float]:
+    """One criterion for "matching beyond chance" across the project: rank <= ceil(rate * n).
+    Returns (max_rank, realised chance rate = max_rank / n)."""
+    k = int(np.ceil(rate * n_candidates))
+    return k, k / n_candidates
+
+
+def matches(rank: np.ndarray, n_candidates: int, rate: float = 0.05) -> np.ndarray:
+    k, _ = match_rule(n_candidates, rate)
+    return np.asarray(rank) <= k

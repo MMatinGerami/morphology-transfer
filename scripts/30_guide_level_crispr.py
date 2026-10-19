@@ -23,6 +23,9 @@ def main() -> None:
     feats = [c for c in df.columns if not c.startswith("Metadata_")]
     df = df[df.Metadata_pert_type.isin(["trt", "control"])].reset_index(drop=True)
     df = cc.polish_wells(df, feats)
+    import os
+
+    tag = "_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else ""
     hpa = pd.read_csv(
         ROOT / "data" / "raw" / "hpa" / "rna_celline.tsv",
         sep="\t",
@@ -68,6 +71,15 @@ def main() -> None:
         Xa = Xa[np.searchsorted(ia, common)]
         Xu = Xu[np.searchsorted(iu, common)]
         genes = guide_gene.reindex(common).to_numpy()
+        wells_a = (
+            df[(df.Metadata_Cell_type == "A549") & (df.Metadata_Time == t)]
+            .drop_duplicates("Metadata_broad_sample")
+            .set_index("Metadata_broad_sample")
+            .Metadata_Well.reindex(common)
+        )
+        row_a, col_a = wells_a.str[0].to_numpy(), wells_a.str[1:].astype(int).to_numpy()
+        near = (row_a[:, None] == row_a[None, :]) | (col_a[:, None] == col_a[None, :])
+        np.fill_diagonal(near, False)
         S_cross = cc.cosine_matrix(Xa, Xu)
         S_a = cc.cosine_matrix(Xa, Xa)
         S_u = cc.cosine_matrix(Xu, Xu)
@@ -99,7 +111,7 @@ def main() -> None:
                 }
             )
     res = pd.DataFrame(rows)
-    res.to_csv(TABLES / "stage_d_guide_level.csv", index=False)
+    res.to_csv(TABLES / f"stage_d_guide_level{tag}.csv", index=False)
     for t in (96, 144):
         for label, mask in (
             ("all", res.time_h == t),
@@ -131,7 +143,7 @@ def main() -> None:
                 }
             )
     summ = pd.DataFrame(summary)
-    summ.to_csv(TABLES / "stage_d_guide_level_summary.csv", index=False)
+    summ.to_csv(TABLES / f"stage_d_guide_level_summary{tag}.csv", index=False)
     pd.set_option("display.width", 220)
     print(summ.round(3).to_string(index=False))
 

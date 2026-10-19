@@ -1,0 +1,31 @@
+raw done
+polish_all_wells done
+polish_control_only done
+polish_all_plus_local5 done
+jump raw done
+jump polish_all_wells done
+jump polish_control_only done
+                             part                variant                                  comparison  cosine  frac_p<0.05   n  matched_cosine  near_mismatch_cosine  far_mismatch_cosine  frac_p<0.05_vs_far  frac_p<0.05_vs_near
+                     a_pilot_dmso                    raw                 same position, A549 vs U2OS   0.241        0.297  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso                    raw            same position, A549 plate halves   0.600        0.734  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso                    raw            same position, U2OS plate halves   0.260        0.344  64             NaN                   NaN                  NaN                 NaN                  NaN
+b_pilot_compounds_structured_null                    raw                                A549 vs U2OS     NaN          NaN 260           0.315                 0.078                0.012               0.492                0.254
+                     a_pilot_dmso       polish_all_wells                 same position, A549 vs U2OS   0.169        0.156  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso       polish_all_wells            same position, A549 plate halves   0.494        0.625  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso       polish_all_wells            same position, U2OS plate halves   0.276        0.344  64             NaN                   NaN                  NaN                 NaN                  NaN
+b_pilot_compounds_structured_null       polish_all_wells                                A549 vs U2OS     NaN          NaN 260           0.208                -0.005                0.004               0.338                0.258
+                     a_pilot_dmso    polish_control_only                 same position, A549 vs U2OS   0.091        0.141  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso    polish_control_only            same position, A549 plate halves   0.257        0.281  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso    polish_control_only            same position, U2OS plate halves   0.074        0.125  64             NaN                   NaN                  NaN                 NaN                  NaN
+b_pilot_compounds_structured_null    polish_control_only                                A549 vs U2OS     NaN          NaN 260           0.186                 0.032                0.010               0.365                0.250
+                     a_pilot_dmso polish_all_plus_local5                 same position, A549 vs U2OS   0.174        0.156  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso polish_all_plus_local5            same position, A549 plate halves   0.521        0.641  64             NaN                   NaN                  NaN                 NaN                  NaN
+                     a_pilot_dmso polish_all_plus_local5            same position, U2OS plate halves   0.277        0.312  64             NaN                   NaN                  NaN                 NaN                  NaN
+b_pilot_compounds_structured_null polish_all_plus_local5                                A549 vs U2OS     NaN          NaN 260           0.196                -0.003                0.004               0.331                0.238
+              c_jump_deep_sources                    raw within source, plate halves (shared layout)   0.846        0.972 302             NaN                   NaN                  NaN                 NaN                  NaN
+              c_jump_deep_sources                    raw         between sources (different layouts)   0.388        0.508 302             NaN                   NaN                  NaN                 NaN                  NaN
+              c_jump_deep_sources       polish_all_wells within source, plate halves (shared layout)   0.814        0.935 302             NaN                   NaN                  NaN                 NaN                  NaN
+              c_jump_deep_sources       polish_all_wells         between sources (different layouts)   0.511        0.718 302             NaN                   NaN                  NaN                 NaN                  NaN
+              c_jump_deep_sources    polish_control_only within source, plate halves (shared layout)   0.713        0.822 302             NaN                   NaN                  NaN                 NaN                  NaN
+              c_jump_deep_sources    polish_control_only         between sources (different layouts)   0.386        0.555 302             NaN                   NaN                  NaN                 NaN                  NaN
+DONE

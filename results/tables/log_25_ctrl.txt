@@ -1,0 +1,31 @@
+position effects removed by per-plate median polish
+FMP_HepG2: 2459 compounds, replicate ceiling median 0.728, reproducible (>= 0.2) 0.95
+FMP_U2OS: 2446 compounds, replicate ceiling median 0.832, reproducible (>= 0.2) 0.99
+IMTM_HepG2: 2456 compounds, replicate ceiling median 0.667, reproducible (>= 0.2) 0.93
+MEDINA_HepG2: 2464 compounds, replicate ceiling median 0.729, reproducible (>= 0.2) 0.93
+USC_HepG2: 2464 compounds, replicate ceiling median 0.695, reproducible (>= 0.2) 0.98
+452 named features shared by EU-OS and the JUMP Target-2 panel
+                                        statistic  value    n  ci_low  ci_high  n_compounds
+      DMSO_same_position_cross_line_cosine_median  0.018   28     NaN      NaN          NaN
+    DMSO_same_position_cross_line_fraction_p<0.05  0.036   28     NaN      NaN          NaN
+                             E_line_cosine_median  0.572 2444   0.561    0.581          NaN
+                           E_line_fraction_p<0.05  0.113 2444   0.101    0.126          NaN
+                                 E_line_criterion  0.050 2444     NaN      NaN          NaN
+           E_line_cosine_median_both_reproducible  0.584 2301   0.574    0.594          NaN
+         E_line_fraction_p<0.05_both_reproducible  0.115 2301   0.102    0.128          NaN
+  E_line_noise_corrected_median_both_reproducible  0.688 2301   0.675    0.699          NaN
+                                     E_line_top10  0.022 2444     NaN      NaN          NaN
+                              E_line_chance_top10  0.004 2444     NaN      NaN          NaN
+                             E_site_cosine_median  0.444 2464   0.430    0.457          NaN
+                           E_site_fraction_p<0.05  0.262 2464   0.242    0.280          NaN
+           E_site_cosine_median_both_reproducible  0.484 2033   0.466    0.500          NaN
+         E_site_fraction_p<0.05_both_reproducible  0.296 2033   0.275    0.316          NaN
+              H14_paired_diff_line_minus_site_all  0.095 2444   0.080    0.116          NaN
+H14_paired_diff_line_minus_site_both_reproducible  0.075 2002   0.051    0.095          NaN
+                     E_lab_sameline_cosine_median  0.136  127   0.074    0.202        127.0
+                   E_lab_sameline_fraction_p<0.05  0.187  127   0.143    0.237          NaN
+                       E_lab_x_line_cosine_median  0.092  128   0.037    0.123          NaN
+                     E_lab_x_line_fraction_p<0.05  0.114  128   0.081    0.151          NaN
+                E_line_cosine_median_on_shared128  0.582  127   0.529    0.644          NaN
+              E_line_fraction_p<0.05_on_shared128  0.118  127   0.063    0.176          NaN
+done

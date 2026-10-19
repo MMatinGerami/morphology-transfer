@@ -1,0 +1,60 @@
+/Users/matin/projects/ai-ml/morphology-transfer/src/morphology_transfer/concordance.py:25: RuntimeWarning: invalid value encountered in divide
+  return num / np.maximum(den, EPS)
+/Users/matin/projects/ai-ml/morphology-transfer/src/morphology_transfer/concordance.py:41: RuntimeWarning: invalid value encountered in subtract
+  a = a - a.mean(axis=1, keepdims=True)
+/Users/matin/projects/ai-ml/morphology-transfer/src/morphology_transfer/concordance.py:42: RuntimeWarning: invalid value encountered in subtract
+  b = b - b.mean(axis=1, keepdims=True)
+589 named features shared by the Target-2 panel and the pilot
+position effects removed by per-plate median polish
+depth-matched: 44 plates kept
+JUMP sources used: ['source_10', 'source_11', 'source_13', 'source_2', 'source_3', 'source_4', 'source_5', 'source_6', 'source_7', 'source_8', 'source_9']; pilot lines: ['A549', 'U2OS']
+   source  n_plates  within_source_ceiling  site_vs_other_sources_cosine  lab_pilotU2OS_cosine  lab_frac_p  site_x_line_cosine  site_x_line_frac_p
+source_10         4                  0.369                         0.135                 0.088       0.233               0.053               0.176
+source_11         4                  0.428                         0.166                 0.123       0.264               0.068               0.167
+source_13         4                  0.266                         0.108                 0.027       0.110               0.035               0.088
+ source_2         4                  0.325                         0.177                 0.100       0.291               0.046               0.128
+ source_3         4                  0.356                         0.186                 0.155       0.361               0.067               0.181
+ source_4         4                  0.466                         0.159                 0.132       0.291               0.068               0.189
+ source_5         4                  0.465                         0.181                 0.112       0.295               0.060               0.150
+ source_6         4                  0.321                         0.187                 0.125       0.317               0.075               0.176
+ source_7         4                  0.326                         0.120                 0.068       0.216               0.052               0.119
+ source_8         4                  0.423                         0.191                 0.142       0.322               0.077               0.198
+ source_9         4                  0.093                        -0.001                 0.016       0.057               0.006               0.031
+C2: 374 named features shared by JUMP-Target-2 and LINCS
+                                           statistic   value  ci_low  ci_high   n       criterion  chance
+                                       S_site_median   0.073   0.059    0.110 227             NaN     NaN
+                                       S_line_median   0.213   0.184    0.255 227             NaN     NaN
+                                  S_lab_pilot_median   0.077   0.058    0.115 227             NaN     NaN
+                                S_site_x_line_median   0.039   0.020    0.061 227             NaN     NaN
+                                      nc_site_median   0.271   0.232    0.314 215             NaN     NaN
+                                      nc_line_median   0.399   0.339    0.448 203             NaN     NaN
+                                 nc_lab_pilot_median   0.290   0.245    0.330 200             NaN     NaN
+                               nc_site_x_line_median   0.102   0.058    0.131 216             NaN     NaN
+                   ceiling_jump_within_source_median   0.205   0.184    0.272 227             NaN     NaN
+                           ceiling_pilot_A549_median   0.647   0.556    0.704 227             NaN     NaN
+                           ceiling_pilot_U2OS_median   0.334   0.276    0.382 227             NaN     NaN
+                 H5prime_paired_diff_line_minus_site   0.063   0.034    0.086 227             NaN     NaN
+                      S_site_median_without_source_9   0.104   0.075    0.150 227             NaN     NaN
+H5prime_paired_diff_line_minus_site_without_source_9   0.024   0.002    0.069 227             NaN     NaN
+             S_site_median_bootstrap_over_sources_ci   0.084   0.058    0.134  11             NaN     NaN
+              H10_paired_diff_site_x_line_minus_site  -0.062  -0.088   -0.044 227             NaN     NaN
+              H10_paired_diff_site_x_line_minus_line  -0.148  -0.169   -0.114 227             NaN     NaN
+               H10_nc_product_site_times_line_median   0.082   0.063    0.112 192             NaN     NaN
+                               fraction_S_line_match   0.357   0.302    0.421 227 rank<=13 of 256   0.051
+               fraction_S_site_match_mean_over_pairs   0.268   0.236    0.301 227 rank<=16 of 301   0.053
+               H10_paired_diff_nc_both_minus_product   0.022  -0.004    0.040 192             NaN     NaN
+                   H10_paired_diff_nc_both_minus_min  -0.090  -0.114   -0.068 192             NaN     NaN
+                    noise_corrected_dropped_by_floor  35.000     NaN      NaN 227             NaN     NaN
+            S_lab_pilotU2OS_vs_source_4_Broad_median   0.132     NaN      NaN 227             NaN     NaN
+                                           n_sources  11.000     NaN      NaN 227             NaN     NaN
+                                          n_features 589.000     NaN      NaN 227             NaN     NaN
+                             C2_direct_cosine_median   0.028     NaN      NaN  64             NaN     NaN
+                           C2_direct_fraction_p<0.05   0.156     NaN      NaN  64             NaN     NaN
+                              C2_rsa_fraction_p<0.05   0.047     NaN      NaN  64             NaN     NaN
+           C2_pilot_line_cosine_same_features_median   0.231     NaN      NaN  64             NaN     NaN
+                       C2_pilot_line_fraction_p<0.05   0.359     NaN      NaN  64             NaN     NaN
+            C2_pilotA549_vs_LINCS_A549_cosine_median   0.053     NaN      NaN  64             NaN     NaN
+          C2_pilotA549_vs_LINCS_A549_fraction_p<0.05   0.188     NaN      NaN  64             NaN     NaN
+                           C2_direct_retrieval_top10   0.250     NaN      NaN  64             NaN     NaN
+                    C2_direct_retrieval_chance_top10   0.122     NaN      NaN  64             NaN     NaN
+done

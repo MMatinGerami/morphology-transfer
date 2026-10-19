@@ -113,7 +113,17 @@ def main() -> None:
     args = ap.parse_args()
     global TAG, POLISH, VARIANT
     VARIANT = args.variant
-    TAG, POLISH = args.tag or (("_polished" if args.polished else "") + VARIANT), args.polished
+    import os
+
+    TAG, POLISH = (
+        args.tag
+        or (
+            ("_polished" if args.polished else "")
+            + VARIANT
+            + ("_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else "")
+        ),
+        args.polished,
+    )
     n_perm = 50 if args.quick else 200
     n_boot = 300 if args.quick else 2000
     TABLES.mkdir(parents=True, exist_ok=True)

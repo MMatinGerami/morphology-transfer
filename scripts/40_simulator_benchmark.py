@@ -179,6 +179,74 @@ def main():
                     "ceiling": np.nan,
                 }
             )
+    # S6: compound-position confounding (active compounds fill rows in order) with a structured artefact:
+    # does the all-well polish subtract real signal where the control-only polish does not?
+    base_act = {k: v for k, v in base.items() if k != "inactive_frac"}
+    for psd in (0.0, 1.0):
+        for s in seeds:
+            df, _ = simulate(
+                SimConfig(
+                    rho_line=0.5,
+                    position_sd=psd,
+                    shared_layout=True,
+                    layout_by_activity=True,
+                    feature_rank=20,
+                    inactive_frac=0.0,
+                    seed=s,
+                    **base_act,
+                )
+            )
+            feats = [c for c in df.columns if c.startswith("f")]
+            d = standardise_per_plate(df, feats)
+            for name, dd in (
+                ("S6_confounded_layout_raw", d),
+                ("S6_confounded_layout_polish_all", cc.polish_wells(d, feats, control_only=False)),
+                ("S6_confounded_layout_polish_control", cc.polish_wells(d, feats, control_only=True)),
+            ):
+                st, _ = pair_stats(dd, feats)
+                rows.append({"scenario": name, "param": psd, "seed": s, **st})
+    # S7: non-orthogonal laboratory effect (monotone warp plus mixing), low-rank features: raw vs Procrustes held-out
+    for warp in (0.0, 0.5, 1.0):
+        for s in seeds:
+            df, truth = simulate(
+                SimConfig(
+                    rho_line=1.0,
+                    lab_scale_sd=0.3,
+                    lab_offset_sd=0.3,
+                    lab_mixing=0.5,
+                    lab_warp=warp,
+                    feature_rank=20,
+                    shared_layout=False,
+                    inactive_frac=0.0,
+                    seed=s,
+                    **base_act,
+                ),
+                n_lines=1,
+                n_labs=2,
+            )
+            feats = [c for c in df.columns if c.startswith("f")]
+            d = standardise_per_plate(df, feats)
+            raw, r = pair_stats(d, feats, line_a="line0", line_b="line0", lab_a="lab0", lab_b="lab1")
+            rows.append({"scenario": "S7_warp_lab_raw", "param": warp, "seed": s, **raw})
+            a = d[(d.Metadata_Lab == "lab0") & ~d.Metadata_is_negcon]
+            b_ = d[(d.Metadata_Lab == "lab1") & ~d.Metadata_is_negcon]
+            ia, Xa = cc.consensus(a[feats].to_numpy(), a.Metadata_ik14.to_numpy())
+            ib, Xb = cc.consensus(b_[feats].to_numpy(), b_.Metadata_ik14.to_numpy())
+            rng = np.random.default_rng(s)
+            bridge = rng.random(len(ia)) < 0.5
+            R, _ = orthogonal_procrustes(Xb[bridge], Xa[bridge])
+            rr = cc.cross_context(ia[~bridge], Xa[~bridge], ib[~bridge], Xb[~bridge] @ R)
+            rows.append(
+                {
+                    "scenario": "S7_warp_lab_procrustes_heldout",
+                    "param": warp,
+                    "seed": s,
+                    "cosine": float(rr.cosine.median()),
+                    "frac_p": float((rr.p_empirical < 0.05).mean()),
+                    "noise_corrected": np.nan,
+                    "ceiling": np.nan,
+                }
+            )
     res = pd.DataFrame(rows)
     res.to_csv(TABLES / "simulator_benchmark.csv", index=False)
     summ = (

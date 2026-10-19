@@ -1,0 +1,59 @@
+452 shared named features; polish mode control
+descriptor cosines between targets:
+ [[ 1.   -0.01  0.09  0.01]
+ [-0.01  1.    0.51  0.53]
+ [ 0.09  0.51  1.    0.46]
+ [ 0.01  0.53  0.46  1.  ]]
+FMP_HepG2 fold 0 done
+FMP_HepG2 fold 1 done
+FMP_HepG2 fold 2 done
+FMP_HepG2 fold 3 done
+FMP_HepG2 fold 4 done
+IMTM_HepG2 fold 0 done
+IMTM_HepG2 fold 1 done
+IMTM_HepG2 fold 2 done
+IMTM_HepG2 fold 3 done
+IMTM_HepG2 fold 4 done
+MEDINA_HepG2 fold 0 done
+MEDINA_HepG2 fold 1 done
+MEDINA_HepG2 fold 2 done
+MEDINA_HepG2 fold 3 done
+MEDINA_HepG2 fold 4 done
+USC_HepG2 fold 0 done
+USC_HepG2 fold 1 done
+USC_HepG2 fold 2 done
+USC_HepG2 fold 3 done
+USC_HepG2 fold 4 done
+held_out_target                               predictor  fraction_matched  ci_low  ci_high    n
+      FMP_HepG2                                    copy             0.160   0.146    0.175 2444
+      FMP_HepG2                zero_shot_own_descriptor             0.255   0.235    0.277 2444
+      FMP_HepG2              zero_shot_wrong_descriptor             0.255   0.235    0.277 2444
+      FMP_HepG2                              in_context             0.487   0.465    0.509 2444
+      FMP_HepG2 H20_zero_shot_own_descriptor_minus_copy             0.095   0.076    0.116 2444
+      FMP_HepG2               H20_in_context_minus_copy             0.327   0.305    0.347 2444
+      FMP_HepG2       descriptor_effect_own_minus_wrong             0.000   0.000    0.000 2444
+     IMTM_HepG2                                    copy             0.154   0.139    0.170 2442
+     IMTM_HepG2                zero_shot_own_descriptor             0.225   0.207    0.245 2442
+     IMTM_HepG2              zero_shot_wrong_descriptor             0.212   0.193    0.233 2442
+     IMTM_HepG2                              in_context             0.541   0.519    0.563 2442
+     IMTM_HepG2 H20_zero_shot_own_descriptor_minus_copy             0.071   0.055    0.087 2442
+     IMTM_HepG2               H20_in_context_minus_copy             0.387   0.366    0.409 2442
+     IMTM_HepG2       descriptor_effect_own_minus_wrong             0.013   0.002    0.024 2442
+   MEDINA_HepG2                                    copy             0.129   0.117    0.142 2446
+   MEDINA_HepG2                zero_shot_own_descriptor             0.252   0.230    0.275 2446
+   MEDINA_HepG2              zero_shot_wrong_descriptor             0.243   0.223    0.264 2446
+   MEDINA_HepG2                              in_context             0.424   0.405    0.442 2446
+   MEDINA_HepG2 H20_zero_shot_own_descriptor_minus_copy             0.123   0.101    0.145 2446
+   MEDINA_HepG2               H20_in_context_minus_copy             0.294   0.274    0.315 2446
+   MEDINA_HepG2       descriptor_effect_own_minus_wrong             0.009  -0.006    0.024 2446
+      USC_HepG2                                    copy             0.146   0.133    0.160 2446
+      USC_HepG2                zero_shot_own_descriptor             0.213   0.191    0.233 2446
+      USC_HepG2              zero_shot_wrong_descriptor             0.242   0.222    0.262 2446
+      USC_HepG2                              in_context             0.574   0.555    0.595 2446
+      USC_HepG2 H20_zero_shot_own_descriptor_minus_copy             0.066   0.044    0.088 2446
+      USC_HepG2               H20_in_context_minus_copy             0.428   0.406    0.450 2446
+      USC_HepG2       descriptor_effect_own_minus_wrong            -0.029  -0.041   -0.018 2446
+     pilot_A549                              pilot_copy             0.344   0.290    0.402  256
+     pilot_A549         pilot_zero_shot_a549_descriptor             0.078   0.047    0.113  256
+     pilot_A549        pilot_zero_shot_hepg2_descriptor             0.059   0.032    0.091  256
+DONE

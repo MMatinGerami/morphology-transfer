@@ -42,3 +42,5 @@ testpaths = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = ["E501", "B023"]
+"src/morphology_transfer/simulator.py" = ["E741"]
+"src/morphology_transfer/concordance.py" = ["B023", "E501"]

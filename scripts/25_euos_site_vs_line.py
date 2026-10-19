@@ -47,7 +47,11 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--polished", action="store_true")
     args = ap.parse_args()
-    tag = "_polished" if args.polished else ""
+    import os
+
+    tag = ("_polished" if args.polished else "") + (
+        "_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else ""
+    )
     n_boot = 300 if args.quick else 2000
     euos = pd.read_parquet(PROC / "stage_c" / "euos_wells.parquet")
     euos = euos.dropna(subset=feats_of(euos)).reset_index(drop=True)
@@ -124,7 +128,11 @@ def main():
     per.append(line.reset_index())
     bl = scaffold.reindex(line.index).fillna(pd.Series(line.index, index=line.index)).to_numpy()
     add("E_line_cosine_median", line.cosine, bl)
-    add("E_line_fraction_p<0.05", (line.p_empirical < 0.05).astype(float), bl, np.nanmean)
+    k_line, chance_line = cc.match_rule(int(line.n_candidates.iloc[0]))
+    add("E_line_fraction_p<0.05", (line.rank_a_to_b <= k_line).astype(float), bl, np.nanmean)
+    summary.append(
+        {"statistic": "E_line_criterion", "value": chance_line, "n": int(line.n_candidates.iloc[0])}
+    )
     add("E_line_cosine_median_both_reproducible", line.cosine[line.both_rep], bl[line.both_rep.to_numpy()])
     add(
         "E_line_fraction_p<0.05_both_reproducible",

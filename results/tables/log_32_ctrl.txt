@@ -1,0 +1,51 @@
+452 named features; polish mode control
+2444 compounds; HepG2 ceiling median 0.607; U2OS ceiling median 0.751
+fold 0 done
+fold 1 done
+fold 2 done
+fold 3 done
+fold 4 done
+statistic                          cosine_to_truth_median  fraction_matched  mismatched_cosine_median
+predictor             subset                                                                         
+P0_identity           all                           0.363             0.156                     0.266
+                      strong_u2os                   0.367             0.157                     0.268
+P1_mean               all                           0.572             0.052                     0.536
+                      strong_u2os                   0.576             0.053                     0.536
+P2_knn1               all                           0.665             0.438                     0.374
+                      strong_u2os                   0.669             0.441                     0.376
+P2_knn5               all                           0.742             0.405                     0.462
+                      strong_u2os                   0.746             0.410                     0.464
+P3_ridge              all                           0.749             0.344                     0.495
+                      strong_u2os                   0.753             0.349                     0.498
+P4_pls                all                           0.718             0.297                     0.481
+                      strong_u2os                   0.722             0.301                     0.483
+P5_mlp                all                           0.769             0.427                     0.461
+                      strong_u2os                   0.772             0.434                     0.464
+P6_position_only      all                           0.611             0.120                     0.497
+                      strong_u2os                   0.615             0.122                     0.499
+P7_mlp_shuffled_pairs all                           0.611             0.052                     0.572
+                      strong_u2os                   0.616             0.053                     0.572
+predictor                      subset                         statistic   value    n  ci_low  ci_high
+criterion                         all             rank<=k_of_n_per_fold  21.000  407     NaN      NaN
+criterion                         all                   realised_chance   0.052  407     NaN      NaN
+  ceiling                         all hepg2_split_half_fraction_matched   0.522 2036     NaN      NaN
+  ceiling                 strong_u2os hepg2_split_half_fraction_matched   0.552 1997     NaN      NaN
+   P5_mlp           minus_P0_identity          H17_paired_diff_matching   0.271 2036   0.249    0.293
+   P5_mlp               minus_P1_mean          H17_paired_diff_matching   0.376 2036   0.352    0.398
+   P5_mlp              minus_P3_ridge          H17_paired_diff_matching   0.083 2036   0.066    0.101
+   P5_mlp      minus_P6_position_only          H17_paired_diff_matching   0.307 2036   0.284    0.330
+   P5_mlp minus_P7_mlp_shuffled_pairs          H17_paired_diff_matching   0.376 2036   0.353    0.398
+   P5_mlp                knn_distance      H18_spearman_signal_vs_error   0.504 2036     NaN      NaN
+   P5_mlp         source_disagreement      H18_spearman_signal_vs_error  -0.077  106     NaN      NaN
+   P5_mlp                ceiling_u2os      H18_spearman_signal_vs_error  -0.428 2030     NaN      NaN
+   P5_mlp  conformal_scaffold_blocked                  coverage_on_test   0.892 2036     NaN      NaN
+   P5_mlp  conformal_scaffold_blocked      lower_bound_cosine_90_median   0.573 2036     NaN      NaN
+   P5_mlp  conformal_scaffold_blocked         lower_bound_cosine_90_q25   0.384 2036     NaN      NaN
+   P5_mlp  conformal_scaffold_blocked         lower_bound_cosine_90_q75   0.679 2036     NaN      NaN
+   P5_mlp  conformal_scaffold_blocked                     n_calibration 408.000  408     NaN      NaN
+   P5_mlp              conformal_near                  coverage_on_test   0.854  671     NaN      NaN
+   P5_mlp              conformal_near      lower_bound_cosine_90_median   0.706  671     NaN      NaN
+   P5_mlp               conformal_mid                  coverage_on_test   0.876  669     NaN      NaN
+   P5_mlp               conformal_mid      lower_bound_cosine_90_median   0.578  669     NaN      NaN
+   P5_mlp               conformal_far                  coverage_on_test   0.944  696     NaN      NaN
+   P5_mlp               conformal_far      lower_bound_cosine_90_median   0.274  696     NaN      NaN

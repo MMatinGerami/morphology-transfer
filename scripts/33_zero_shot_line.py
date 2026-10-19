@@ -1,5 +1,13 @@
-"""Stage D part 3 (prereg D4): predict a line the model never saw perturbed (pilot A549) from a model
-trained on another line pair (EU-OS U2OS -> HepG2), using the target line's basal DMSO profile as context.
+"""Stage D part 3 (prereg D4, revised per E1.11): a context the model never saw, with an identifiable
+context descriptor.
+
+Training contexts: FMP_U2OS -> {FMP, IMTM, MEDINA, USC} HepG2 (four targets, four distinct basal
+descriptors: target DMSO mean minus source DMSO mean, each from its own plates). Leave-one-target-out:
+train on three targets with their descriptors, predict the fourth from its own descriptor (never seen),
+scored on scaffold-blocked held-out compounds. Comparators on the same compounds: copy the U2OS
+signature; the model with a wrong descriptor (another site's); a model trained in-context on the held-out
+target's own training folds. Then the same model applied to the pilot's A549 after moment-matching the
+pilot inputs to the EU-OS feature distribution (in-domain control first: the EU-OS held-out site).
 
 usage: uv run scripts/33_zero_shot_line.py [--quick]
 """
@@ -7,6 +15,7 @@ usage: uv run scripts/33_zero_shot_line.py [--quick]
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import numpy as np
@@ -19,41 +28,45 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data" / "processed"
 TABLES = ROOT / "results" / "tables"
 SEED = 20261018
+TARGETS = ["FMP_HepG2", "IMTM_HepG2", "MEDINA_HepG2", "USC_HepG2"]
 
 
 def feats_of(df):
     return [c for c in df.columns if not c.startswith("Metadata_")]
 
 
-def consensus(df, feats, key="Metadata_ik14"):
-    t = df[df[key].notna() & ~df.Metadata_is_negcon]
-    return cc.consensus(t[feats].to_numpy(), t[key].to_numpy())
+def consensus(df, feats):
+    t = df[df.Metadata_ik14.notna() & ~df.Metadata_is_negcon]
+    return cc.consensus(t[feats].to_numpy(), t.Metadata_ik14.to_numpy())
 
 
 def dmso_mean(df, feats):
     return df[df.Metadata_is_negcon][feats].to_numpy(float).mean(axis=0)
 
 
-def retrieval(pred, truth):
+def unit(v):
+    return v / max(np.linalg.norm(v), 1e-9)
+
+
+def retrieval_within(pred, truth):
     sim = cc.cosine_matrix(pred, truth)
     diag = np.diag(sim).copy()
     off = sim.copy()
     np.fill_diagonal(off, np.nan)
     rank = 1 + np.nansum(off > diag[:, None], axis=1)
-    p = (1 + np.nansum(off >= diag[:, None], axis=1)) / sim.shape[1]
-    return rank, diag, p
+    return rank, diag
 
 
-def train_net(Xs, C, Y, quick=False, seed=SEED):
-    """Network f(source signature, context descriptor) -> target signature, cosine loss."""
+def train_net(Xs, C, Y, groups, quick=False, seed=SEED):
     import torch
 
     torch.manual_seed(seed)
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     rng = np.random.default_rng(seed)
-    n = len(Xs)
-    val = rng.choice(n, size=max(1, n // 10), replace=False)
-    tr = np.setdiff1d(np.arange(n), val)
+    uniq = np.unique(groups)
+    val_groups = set(rng.permutation(uniq)[: max(1, len(uniq) // 10)])
+    val = np.where(np.isin(groups, list(val_groups)))[0]
+    tr = np.setdiff1d(np.arange(len(Xs)), val)
     X = torch.tensor(np.c_[Xs, C], dtype=torch.float32, device=device)
     Yt = torch.tensor(Y, dtype=torch.float32, device=device)
     model = torch.nn.Sequential(
@@ -97,132 +110,175 @@ def main():
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
     n_boot = 300 if args.quick else 2000
+    tag = "_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else ""
 
     euos = pd.read_parquet(PROC / "stage_c" / "euos_wells.parquet")
-    panel = pd.read_parquet(PROC / "stage_c" / "jump_target2_wells.parquet")
+    panel_feats = feats_of(pd.read_parquet(PROC / "stage_c" / "jump_target2_wells.parquet").iloc[:1])
     pilot = pd.read_parquet(PROC / "pilot_wells_compound.parquet")
     pilot = pilot[(pilot.Metadata_Cell_line == "Parental") & (pilot.Metadata_Time == 48)].copy()
     pilot["Metadata_ik14"] = pilot.Metadata_InChIKey.str[:14].where(pilot.Metadata_pert_type == "trt")
     pilot["Metadata_is_negcon"] = pilot.Metadata_control_type.eq("negcon")
-    feats = [f for f in feats_of(panel) if f in euos.columns and f in pilot.columns]
+    feats = [f for f in panel_feats if f in euos.columns and f in pilot.columns]
     euos = euos.dropna(subset=feats).reset_index(drop=True)
     pilot = pilot.dropna(subset=feats).reset_index(drop=True)
     for df in (euos, pilot):
         df[feats] = df[feats].clip(-50, 50)
     euos = cc.polish_wells(euos, feats)
     pilot = cc.polish_wells(pilot, feats)
-    print(f"{len(feats)} shared named features")
+    print(f"{len(feats)} shared named features; polish mode {os.environ.get('MT_POLISH', 'all')}")
 
-    fu, fh = euos[euos.Metadata_Source == "FMP_U2OS"], euos[euos.Metadata_Source == "FMP_HepG2"]
+    src = euos[euos.Metadata_Source == "FMP_U2OS"]
+    iu, Xu_all = consensus(src, feats)
+    c_src = dmso_mean(src, feats)
+    ctx = {}
+    for t in TARGETS:
+        g = euos[euos.Metadata_Source == t]
+        it, Xt = consensus(g, feats)
+        common = np.intersect1d(iu, it)
+        ctx[t] = {
+            "ids": common,
+            "Xu": Xu_all[np.searchsorted(iu, common)],
+            "Xt": Xt[np.searchsorted(it, common)],
+            "desc": unit(dmso_mean(g, feats) - c_src),
+        }
+    D = np.array([ctx[t]["desc"] for t in TARGETS])
+    print("descriptor cosines between targets:\n", np.round(cc.cosine_matrix(D, D), 2))
+
+    cmp = pd.read_csv(
+        ROOT / "data" / "raw" / "euos" / "annotations" / "pd_export_04_2022_2464_compounds_standardized.csv"
+    )
+    cmp["ik14"] = cmp.inchikey.str[:14]
+    scaf_all = cc.murcko_scaffolds(cmp.drop_duplicates("ik14").set_index("ik14").smiles)
+    rng = np.random.default_rng(SEED)
+
+    def group_ids(ids):
+        sc = scaf_all.reindex(ids).fillna(pd.Series(ids, index=ids)).to_numpy()
+        uniq = np.unique(sc)
+        perm = {b: k for k, b in enumerate(rng.permutation(uniq))}
+        return np.array([perm[b] for b in sc]), sc
+
+    rows = []
+    n_folds = 2 if args.quick else 5
+    for held in TARGETS:
+        others = [t for t in TARGETS if t != held]
+        H = ctx[held]
+        groups_h, scaf_h = group_ids(H["ids"])
+        # held-out compounds of the held-out target (by fold); the model never sees the held-out target
+        match = {
+            k: np.zeros(len(H["ids"]), bool)
+            for k in ("copy", "zero_shot_own_descriptor", "zero_shot_wrong_descriptor", "in_context")
+        }
+        for fold, (tr, te) in enumerate(GroupKFold(n_splits=n_folds).split(H["Xu"], H["Xt"], groups_h)):
+            te_ids = H["ids"][te]
+            # training data: three other targets, excluding the test compounds (scaffold-blocked by id set)
+            Xs, C, Y, G = [], [], [], []
+            for o in others:
+                O = ctx[o]
+                keep = ~np.isin(O["ids"], te_ids)
+                go, _ = group_ids(O["ids"][keep])
+                Xs.append(O["Xu"][keep])
+                C.append(np.tile(O["desc"], (keep.sum(), 1)))
+                Y.append(O["Xt"][keep])
+                G.append(go + 10_000 * len(G))
+            f = train_net(np.vstack(Xs), np.vstack(C), np.vstack(Y), np.concatenate(G), quick=args.quick)
+            pred_own = f(H["Xu"][te], np.tile(H["desc"], (len(te), 1)))
+            wrong = ctx[others[0]]["desc"]
+            pred_wrong = f(H["Xu"][te], np.tile(wrong, (len(te), 1)))
+            f_in = train_net(
+                H["Xu"][tr], np.tile(H["desc"], (len(tr), 1)), H["Xt"][tr], groups_h[tr], quick=args.quick
+            )
+            pred_in = f_in(H["Xu"][te], np.tile(H["desc"], (len(te), 1)))
+            kf, _ = cc.match_rule(len(te))
+            for name, P in (
+                ("copy", H["Xu"][te]),
+                ("zero_shot_own_descriptor", pred_own),
+                ("zero_shot_wrong_descriptor", pred_wrong),
+                ("in_context", pred_in),
+            ):
+                rank, _ = retrieval_within(P, H["Xt"][te])
+                match[name][te] = rank <= kf
+            print(f"{held} fold {fold} done")
+        for name, m in match.items():
+            est, lo, hi = cc.bootstrap_ci(m.astype(float), scaf_h, stat=np.nanmean, n_boot=n_boot, seed=SEED)
+            rows.append(
+                {
+                    "held_out_target": held,
+                    "predictor": name,
+                    "fraction_matched": est,
+                    "ci_low": lo,
+                    "ci_high": hi,
+                    "n": len(m),
+                }
+            )
+        for name in ("zero_shot_own_descriptor", "in_context"):
+            d = match[name].astype(float) - match["copy"].astype(float)
+            est, lo, hi = cc.bootstrap_ci(d, scaf_h, stat=np.nanmean, n_boot=n_boot, seed=SEED)
+            rows.append(
+                {
+                    "held_out_target": held,
+                    "predictor": f"H20_{name}_minus_copy",
+                    "fraction_matched": est,
+                    "ci_low": lo,
+                    "ci_high": hi,
+                    "n": len(d),
+                }
+            )
+        d = match["zero_shot_own_descriptor"].astype(float) - match["zero_shot_wrong_descriptor"].astype(
+            float
+        )
+        est, lo, hi = cc.bootstrap_ci(d, scaf_h, stat=np.nanmean, n_boot=n_boot, seed=SEED)
+        rows.append(
+            {
+                "held_out_target": held,
+                "predictor": "descriptor_effect_own_minus_wrong",
+                "fraction_matched": est,
+                "ci_low": lo,
+                "ci_high": hi,
+                "n": len(d),
+            }
+        )
+
+    # the pilot's A549 as a truly new line: model trained on all four EU-OS targets; pilot inputs moment-matched
+    Xs = np.vstack([ctx[t]["Xu"] for t in TARGETS])
+    C = np.vstack([np.tile(ctx[t]["desc"], (len(ctx[t]["ids"]), 1)) for t in TARGETS])
+    Y = np.vstack([ctx[t]["Xt"] for t in TARGETS])
+    G = np.concatenate([group_ids(ctx[t]["ids"])[0] + 10_000 * k for k, t in enumerate(TARGETS)])
+    f_all = train_net(Xs, C, Y, G, quick=args.quick)
     pu, pa = pilot[pilot.Metadata_Cell_type == "U2OS"], pilot[pilot.Metadata_Cell_type == "A549"]
-    iu, Xu = consensus(fu, feats)
-    ih, Xh = consensus(fh, feats)
-    ce = np.intersect1d(iu, ih)
-    Xu, Xh = Xu[np.searchsorted(iu, ce)], Xh[np.searchsorted(ih, ce)]
     ipu, Xpu = consensus(pu, feats)
     ipa, Xpa = consensus(pa, feats)
     cp = np.intersect1d(ipu, ipa)
     Xpu, Xpa = Xpu[np.searchsorted(ipu, cp)], Xpa[np.searchsorted(ipa, cp)]
-    print(f"EU-OS pairs {len(ce)}, pilot pairs {len(cp)}")
-
-    # context descriptors: target DMSO minus source DMSO, same laboratory; scaled to unit norm
-    def unit(v):
-        return v / max(np.linalg.norm(v), 1e-9)
-
-    c_hep = unit(dmso_mean(fh, feats) - dmso_mean(fu, feats))
+    # moment matching of pilot U2OS inputs to the EU-OS U2OS feature distribution
+    mu_e, sd_e = Xu_all.mean(axis=0), Xu_all.std(axis=0) + 1e-6
+    mu_p, sd_p = Xpu.mean(axis=0), Xpu.std(axis=0) + 1e-6
+    Xpu_mm = (Xpu - mu_p) / sd_p * sd_e + mu_e
     c_a549 = unit(dmso_mean(pa, feats) - dmso_mean(pu, feats))
-    print(f"cosine between the HepG2 and A549 context descriptors: {float(c_hep @ c_a549):.3f}")
-
-    # M1: trained on EU-OS pairs only (all of them), applied zero-shot to pilot A549
-    C_tr = np.tile(c_hep, (len(ce), 1))
-    predict = train_net(Xu, C_tr, Xh, quick=args.quick)
-    pred_zero = predict(Xpu, np.tile(c_a549, (len(cp), 1)))
-    pred_wrong = predict(Xpu, np.tile(c_hep, (len(cp), 1)))
-    # in-context reference: trained on the pilot's own A549 pairs, scaffold-blocked folds
+    kf, _ = cc.match_rule(len(cp))
     key = pd.read_csv(PROC / "stage_b" / "compounds.csv").set_index("ik14")
-    scaf = key.scaffold.reindex(cp).fillna(pd.Series(cp, index=cp)).to_numpy()
-    rng = np.random.default_rng(SEED)
-    uniq = np.unique(scaf)
-    perm = {b: k for k, b in enumerate(rng.permutation(uniq))}
-    groups = np.array([perm[b] for b in scaf])
-    pred_in = np.zeros_like(Xpa)
-    for tr, te in GroupKFold(n_splits=5).split(Xpu, Xpa, groups):
-        f = train_net(Xpu[tr], np.tile(c_a549, (len(tr), 1)), Xpa[tr], quick=args.quick)
-        pred_in[te] = f(Xpu[te], np.tile(c_a549, (len(te), 1)))
-    # joint model: EU-OS pairs plus the pilot's training-fold pairs with their own descriptor (few-shot)
-    pred_joint = np.zeros_like(Xpa)
-    for tr, te in GroupKFold(n_splits=5).split(Xpu, Xpa, groups):
-        Xs = np.vstack([Xu, Xpu[tr]])
-        C = np.vstack([np.tile(c_hep, (len(ce), 1)), np.tile(c_a549, (len(tr), 1))])
-        Y = np.vstack([Xh, Xpa[tr]])
-        f = train_net(Xs, C, Y, quick=args.quick)
-        pred_joint[te] = f(Xpu[te], np.tile(c_a549, (len(te), 1)))
-    ceil_a = cc.replicate_ceiling(
-        pa[feats].to_numpy(), pa.Metadata_ik14.to_numpy(), pa.Metadata_Plate.to_numpy(), seed=SEED
-    ).ceiling_cosine.reindex(cp)
-
-    rows = []
-    results = {
-        "copy_U2OS": Xpu,
-        "M1_zero_shot_A549_descriptor": pred_zero,
-        "M1_wrong_descriptor_HepG2": pred_wrong,
-        "joint_few_shot": pred_joint,
-        "in_context_A549_trained": pred_in,
-    }
-    ps = {}
-    for name, P in results.items():
-        rank, cos, p = retrieval(P, Xpa)
-        ps[name] = p
-        est, lo, hi = cc.bootstrap_ci(
-            (p < 0.05).astype(float), scaf, stat=np.nanmean, n_boot=n_boot, seed=SEED
-        )
+    scaf_p = key.scaffold.reindex(cp).fillna(pd.Series(cp, index=cp)).to_numpy()
+    for name, P in (
+        ("pilot_copy", Xpu),
+        ("pilot_zero_shot_a549_descriptor", f_all(Xpu_mm, np.tile(c_a549, (len(cp), 1)))),
+        ("pilot_zero_shot_hepg2_descriptor", f_all(Xpu_mm, np.tile(ctx["FMP_HepG2"]["desc"], (len(cp), 1)))),
+    ):
+        rank, _ = retrieval_within(P, Xpa)
+        m = (rank <= kf).astype(float)
+        est, lo, hi = cc.bootstrap_ci(m, scaf_p, stat=np.nanmean, n_boot=n_boot, seed=SEED)
         rows.append(
             {
+                "held_out_target": "pilot_A549",
                 "predictor": name,
-                "fraction_p<0.05": est,
-                "ci_low": lo,
-                "ci_high": hi,
-                "top10": float((rank <= 10).mean()),
-                "cosine_to_truth_median": float(np.median(cos)),
-                "n": len(cp),
-            }
-        )
-    # A549 split-half matching ceiling
-    plates = np.unique(pa.Metadata_Plate)
-    cf = []
-    rng2 = np.random.default_rng(SEED)
-    for _ in range(5):
-        half = set(rng2.permutation(plates)[: len(plates) // 2])
-        m = pa.Metadata_Plate.isin(half).to_numpy()
-        r = cc.cross_context(
-            *cc.consensus(pa[m][feats].to_numpy(), pa[m].Metadata_ik14.to_numpy()),
-            *cc.consensus(pa[~m][feats].to_numpy(), pa[~m].Metadata_ik14.to_numpy()),
-        )
-        cf.append(float((r.p_empirical < 0.05).mean()))
-    rows.append(
-        {
-            "predictor": "A549_split_half_ceiling",
-            "fraction_p<0.05": float(np.median(cf)),
-            "cosine_to_truth_median": float(ceil_a.median()),
-            "n": len(cp),
-        }
-    )
-    for name in ("M1_zero_shot_A549_descriptor", "joint_few_shot", "in_context_A549_trained"):
-        d = (ps[name] < 0.05).astype(float) - (ps["copy_U2OS"] < 0.05).astype(float)
-        est, lo, hi = cc.bootstrap_ci(d, scaf, stat=np.nanmean, n_boot=n_boot, seed=SEED)
-        rows.append(
-            {
-                "predictor": f"H20_{name}_minus_copy",
-                "fraction_p<0.05": est,
+                "fraction_matched": est,
                 "ci_low": lo,
                 "ci_high": hi,
                 "n": len(cp),
             }
         )
-    summ = pd.DataFrame(rows)
-    summ.to_csv(TABLES / "stage_d_zero_shot_line.csv", index=False)
+    out = pd.DataFrame(rows)
+    out.to_csv(TABLES / f"stage_d_zero_shot_line{tag}.csv", index=False)
     pd.set_option("display.width", 200)
-    print(summ.round(3).to_string(index=False))
+    print(out.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

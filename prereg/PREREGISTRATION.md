@@ -594,3 +594,49 @@ high count 22% vs 10% (+12); with the HepG2 generic response removed from predic
 residuals) 24% vs 16% (+8); reference 36% vs 21% (+16). Reading: toxic compounds are predicted best, but the
 gain over copying survives count stratification, generic removal and count residualisation, so the network
 learns more than the toxicity axis and the generic response.
+
+## E1 (2026-10-19): second independent review and planned fixes (recorded before recomputing)
+
+A second reviewer audited the corrected project. Findings accepted, with the fix pre-specified:
+1. Position confound remains dominant in the pilot and EU-OS (residual 0.17 to 0.22 against signals of
+   0.13 to 0.23); the all-well median polish subtracts a shared, partly real component in shared-layout
+   comparisons and denoises the cross-source arm, so the two arms are biased in opposite directions by
+   more than the claimed difference. Fix: polish estimated from control (DMSO) wells only; a position-
+   structured null (same row or column mismatches versus far mismatches); calibration on the four deep
+   JUMP sources (within-source split half, fixed layout, against cross-source, different layouts, before
+   and after each polish). Ordering claims are suspended until this is done.
+2. The pilot DMSO diagnostic and the local-median claim were not produced by any script. Fix:
+   scripts/07_position_diagnostics.py writes them to results/tables/position_diagnostics.csv.
+3. Spearman-Brown was claimed and not implemented (the earlier patch had not applied). Fix: implemented
+   in cc.noise_corrected (brown=True) with a test; all noise-corrected values recomputed; the simulator's
+   S1 bias re-measured.
+4. "73% at ceiling 71%" compared different spaces and candidate pools. Fix: ceilings computed inside each
+   method's representation, per source pair, Spearman-Brown corrected, range reported; one matching
+   criterion across the project (rank <= ceil(0.05 n), realised chance printed) with a pooled candidate
+   set for the harmonisation benchmark.
+5. Guide-level knockout story is not separable from the same-well artefact. Fix: position-structured
+   null at the guide level; otherwise demoted to "not identifiable with this layout".
+6. Conformal procedure circular and bound near zero. Fix: calibration on a scaffold-blocked fold never
+   used for fitting, the bound printed next to the coverage, and a compound-specific nonconformity score
+   (cosine error scaled by k-NN distance).
+7. Predictor controls missing. Fix: shuffled-pairing refit; position-only predictor (row and column
+   effects from training compounds); mismatched-pair cosine of predictions reported; subset ceiling for
+   strong signatures; best predictor pre-named (the network) rather than chosen on the test metric;
+   retrieval among held-out compounds as pre-specified.
+8. EU-OS: no noise-corrected E_site; U2OS is the least reliable context; sites share one plate map.
+   Fix: noise-corrected and depth-matched E_site and E_line on the same compounds; reframed as "line
+   versus site within one consortium using one plate map".
+9. Depth mismatch (4 pilot plates versus 21 to 25 per deep source). Fix: JUMP sources subsampled to 4
+   plates and the pilot's compounds for every cross-arm statement.
+10. Multiplicativity untested. Fix: paired bootstrap of nc_both minus nc_site x nc_line on a common
+    compound set after de-biasing by the simulator-measured factor; wording "consistent with".
+11. Zero-shot descriptor was a constant column. Fix: multi-context design with EU-OS's four HepG2 sites
+    (train on three, hold one out), plus an in-domain control.
+12. Simulator: S5 tautological (orthogonal mixing undone by Procrustes by construction); S1 bias not
+    propagated; no compound-position structure; i.i.d. features. Fix: non-linear lab effect (per-feature
+    monotone warp), correlated features, fixed-layout scenario with compound-position confounding, and
+    the measured bias stated with every noise-corrected number.
+13. Numerical errors in README (ridge chance 0.0066 not 0.024, so ridge exceeds chance 1.5x; CRISPR 144 h
+    17.7% not 20%; chance levels misplaced; Harmony values raw versus polished; sphering eps chosen post hoc;
+    different compound subsets after the floor). Fix: corrected, and the sphering regulariser pre-named at
+    eps = 0.1 for any comparison.

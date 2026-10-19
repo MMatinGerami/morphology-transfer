@@ -52,8 +52,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--polished", action="store_true")
+    ap.add_argument(
+        "--depth-matched",
+        action="store_true",
+        help="subsample every JUMP source to 4 plates (the pilot's depth)",
+    )
     args = ap.parse_args()
-    tag = "_polished" if args.polished else ""
+    import os
+
+    tag = (
+        ("_polished" if args.polished else "")
+        + ("_depth4" if args.depth_matched else "")
+        + ("_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else "")
+    )
     n_boot = 300 if args.quick else 2000
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
@@ -76,6 +87,14 @@ def main():
     scaf = key.scaffold
 
     # ---------- consensuses ----------
+    if args.depth_matched:
+        rng_d = np.random.default_rng(SEED)
+        keep = []
+        for src, g in panel.groupby("Metadata_Source"):
+            plates = np.unique(g.Metadata_Plate)
+            keep.extend(rng_d.permutation(plates)[:4])
+        panel = panel[panel.Metadata_Plate.isin(keep)].reset_index(drop=True)
+        print(f"depth-matched: {panel.Metadata_Plate.nunique()} plates kept")
     sources = {}
     src_ceil = {}
     for src, g in panel.groupby("Metadata_Source"):
@@ -103,7 +122,8 @@ def main():
     site = pd.concat(site_rows)
     per.append(site.reset_index())
     s_site = site.groupby("group").cosine.median()
-    s_site_p = site.groupby("group").p_empirical.apply(lambda p: (p < 0.05).mean())
+    k_site, chance_site = cc.match_rule(int(site.n_candidates.iloc[0]))
+    s_site_p = site.groupby("group").rank_a_to_b.apply(lambda r: (r <= k_site).mean())
     # S_line
     line = paired(pil["A549"], pil["U2OS"], "line:pilot A549|U2OS")
     per.append(line.reset_index())
@@ -238,8 +258,51 @@ def main():
     add("H10_paired_diff_site_x_line_minus_site", tab.S_site_x_line - tab.S_site)
     add("H10_paired_diff_site_x_line_minus_line", tab.S_site_x_line - tab.S_line)
     add("H10_nc_product_site_times_line_median", tab.nc_site * tab.nc_line)
-    add("fraction_S_line_p<0.05", (tab.S_line_p < 0.05).astype(float), np.nanmean)
-    add("fraction_S_site_p<0.05_mean_over_pairs", tab.S_site_frac_p, np.nanmean)
+    k_line, chance_line = cc.match_rule(int(line.n_candidates.iloc[0]))
+    add(
+        "fraction_S_line_match",
+        (line.rank_a_to_b.reindex(common) <= k_line).astype(float),
+        np.nanmean,
+        extra={"criterion": f"rank<={k_line} of {int(line.n_candidates.iloc[0])}", "chance": chance_line},
+    )
+    add(
+        "fraction_S_site_match_mean_over_pairs",
+        tab.S_site_frac_p,
+        np.nanmean,
+        extra={"criterion": f"rank<={k_site} of {int(site.n_candidates.iloc[0])}", "chance": chance_site},
+    )
+    # multiplicativity: paired difference on a common compound set with consistent denominators
+    both_nc = tab[["nc_site", "nc_line", "nc_site_x_line"]].dropna()
+    diff_mult = both_nc.nc_site_x_line - both_nc.nc_site * both_nc.nc_line
+    bb = blocks[np.isin(tab.index, both_nc.index)]
+    est, lo, hi = cc.bootstrap_ci(diff_mult.to_numpy(), bb, n_boot=n_boot, seed=SEED)
+    summary.append(
+        {
+            "statistic": "H10_paired_diff_nc_both_minus_product",
+            "value": est,
+            "ci_low": lo,
+            "ci_high": hi,
+            "n": len(diff_mult),
+        }
+    )
+    diff_min = both_nc.nc_site_x_line - np.minimum(both_nc.nc_site, both_nc.nc_line)
+    est, lo, hi = cc.bootstrap_ci(diff_min.to_numpy(), bb, n_boot=n_boot, seed=SEED)
+    summary.append(
+        {
+            "statistic": "H10_paired_diff_nc_both_minus_min",
+            "value": est,
+            "ci_low": lo,
+            "ci_high": hi,
+            "n": len(diff_min),
+        }
+    )
+    summary.append(
+        {
+            "statistic": "noise_corrected_dropped_by_floor",
+            "value": int(len(tab) - len(both_nc)),
+            "n": len(tab),
+        }
+    )
     if s_lab_broad is not None:
         summary.append(
             {

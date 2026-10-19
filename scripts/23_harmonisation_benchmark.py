@@ -202,7 +202,11 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--polished", action="store_true")
     args = ap.parse_args()
-    tag = "_polished" if args.polished else ""
+    import os
+
+    tag = ("_polished" if args.polished else "") + (
+        "_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else ""
+    )
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
 
@@ -251,8 +255,8 @@ def main():
     # label-free transforms are computed once on all wells (they use no compound labels)
     transformed = {"U0_none": (wells, feats)}
     transformed["U1_source_standardise"] = (u1_standardise(wells, feats), feats)
-    transformed["U2_sphering_dmso"] = (u2_sphere(wells, feats), feats)
-    transformed["U2b_sphering_dmso_eps0.1"] = (u2_sphere(wells, feats, eps=1e-1), feats)
+    transformed["U2_sphering_dmso_eps0.1_prenamed"] = (u2_sphere(wells, feats, eps=1e-1), feats)
+    transformed["U2a_sphering_dmso_eps0.01"] = (u2_sphere(wells, feats, eps=1e-2), feats)
     transformed["U2c_sphering_dmso_eps1"] = (u2_sphere(wells, feats, eps=1.0), feats)
     h = u3_harmony(wells, feats)
     transformed["U3_harmony"] = (h, [c for c in h.columns if c.startswith("H_")])
@@ -455,8 +459,32 @@ def main():
     # C9.13: within-source matching ceiling on the same test folds (split-half inside each source, test compounds only)
     ceil_fold = []
     rng3 = np.random.default_rng(SEED)
+    # representation-matched ceiling for the contrastive aligner: split-half inside each source in its 64-d space
+    c_last = s3_contrastive(wells, feats, set(ids_all), quick=args.quick)
+    cf_last = [x for x in c_last.columns if x.startswith("C_")]
     for fold, (train, test) in enumerate(GroupKFold(n_splits=n_folds).split(ids_all, ids_all, groups)):
         test_ids = ids_all[test]
+        for src, g in c_last.groupby("Metadata_Source"):
+            t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
+            plates = np.unique(t.Metadata_Plate)
+            if len(plates) < 2:
+                continue
+            half = set(rng3.permutation(plates)[: len(plates) // 2])
+            m = t.Metadata_Plate.isin(half).to_numpy()
+            r = cc.cross_context(
+                *cc.consensus(t[m][cf_last].to_numpy(), t[m].Metadata_ik14.to_numpy()),
+                *cc.consensus(t[~m][cf_last].to_numpy(), t[~m].Metadata_ik14.to_numpy()),
+            )
+            kf, _ = cc.match_rule(len(r))
+            ceil_fold.append(
+                {
+                    "fold": fold,
+                    "source": src,
+                    "space": "contrastive_64d",
+                    "fraction_matched": float((r.rank_a_to_b <= kf).mean()),
+                    "n": len(r),
+                }
+            )
         for src, g in wells.groupby("Metadata_Source"):
             t = g[g.Metadata_ik14.isin(test_ids) & ~g.Metadata_is_negcon]
             plates = np.unique(t.Metadata_Plate)
