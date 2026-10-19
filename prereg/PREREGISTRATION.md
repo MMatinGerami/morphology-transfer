@@ -577,3 +577,12 @@ the same network gained +15. Reading: the line-specific map is learnable only wi
 compounds per line pair, and nothing learned on one line pair transfers to another line through a basal
 descriptor. This is the size of the problem the internship addresses, and the data requirement it implies
 (several lines, thousands of compounds each, one laboratory or bridge-aligned laboratories).
+
+C12 (2026-10-19, sensitivity analyses promised in C9.17 and C9.20). Dye-anomaly channels: dropping
+every Mitotracker-channel feature at 48 h (774 features left) gives 29% cross-line matching against 34%
+with all features; dropping AGP-channel features at 24 h gives 37% against 38%. Conclusions unchanged;
+the anomaly-free-plate analysis (36%) and the channel-free analysis bracket the headline. Curated
+mechanism classes: 504 of 520 compound rows carry a Drug Repurposing Hub MoA, but the 302 Target
+compounds spread over so many mechanisms that no MoA class has ten members (largest: calcium channel
+blockers 7, cyclooxygenase inhibitors 6, neither transferring). The target-family keyword classes remain
+the only usable grouping for the pilot and are labelled as such.
