@@ -65,7 +65,7 @@ def test_shared_layout_position_artefact_inflates_and_polish_reduces():
     feats = [c for c in df.columns if c.startswith("f")]
     df = standardise_per_plate(df, feats)
     raw = _consensus_pair(df, feats)
-    pol = _consensus_pair(cc.polish_wells(df, feats), feats)
+    pol = _consensus_pair(cc.polish_wells(df, feats, control_only=False), feats)
     assert raw.cosine.median() > 0.15  # nothing transfers, yet shared positions create matched cosine
     assert pol.cosine.median() < 0.1  # a row-and-column artefact is removed by median polish
     cfg2 = SimConfig(

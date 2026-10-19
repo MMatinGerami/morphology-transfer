@@ -145,7 +145,7 @@ def test_polish_wells_runs_on_frame():
         }
     )
     df.loc[df.Metadata_Well.str.startswith("A"), "f1"] += 5
-    out = cc.polish_wells(df, ["f1", "f2"])
+    out = cc.polish_wells(df, ["f1", "f2"], control_only=False)  # all-well polish, independent of MT_POLISH
     assert abs(out.loc[out.Metadata_Well.str.startswith("A"), "f1"].median() - out.f1.median()) < 0.5
 
 
