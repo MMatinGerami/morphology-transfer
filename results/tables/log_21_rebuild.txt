@@ -1,0 +1,2 @@
+panel: 64464 wells, 141 plates, 11 sources, 589 features shared with the pilot (pilot has 904), 302 compounds
+DONE21

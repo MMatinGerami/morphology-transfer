@@ -125,3 +125,18 @@ line is untested; the simulated laboratory effect is milder than the real one.
    cross-layout DMSO control sits at chance in both spaces (E5.2).
 Recorded as limitation: source_9 behaves as a learnable but non-replicating source under the aligner;
 the layout-free line estimate is measured on top of a laboratory change.
+
+## Phase 8 (self-review while extending the count analysis), 2026-10-19
+
+1. Extending the count residualisation to the Target-2 arms produced cosines that rose while matching
+   fell, the signature of a shared constant. The residualisation in `scripts/02` and `scripts/34`
+   subtracted slope times the full count (the "add the intercept back" form), leaving slope times the
+   plate's typical count in every well: a plate-wide vector shared by all compounds that inflates cosine
+   and destroys identity. Replaced by one library function (`cc.count_residualise`, tested) that subtracts
+   slope times (count minus the plate's control count). Pilot count-residualised matching moves from 13%
+   to 32 to 34%; the claim "mostly proliferation-related morphology" was the artefact and is withdrawn.
+   The count-matched subset (27 to 32%) had said so all along and was explained away.
+2. The layout-free design (phase 7) after the corrected residualisation: a line change keeps 0.38 of the
+   noise-corrected signal (0.39 without), so the line effect is neither layout nor cell count.
+Lesson recorded: a correction that lowers a number is not thereby conservative; check that it did not
+add structure (here, with the cosine-up-matching-down signature).

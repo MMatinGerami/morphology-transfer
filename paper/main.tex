@@ -25,8 +25,8 @@ laboratory. We measured both on the same compounds, the same named CellProfiler 
 (the true counterpart ranks within the top 5\% of candidates), each against its replicate ceiling, after
 removing plate-position artefacts with a correction estimated from control wells and calibrated on data where
 layouts are known to differ. Inside one laboratory about a third of compounds (\pilotMatchFourEight{} at 48 h)
-keep their signature across a change from A549 to U2OS, mostly through proliferation-related morphology
-(\pilotMatchResidFourEight{} after regressing every feature on cell count); where no plate position is
+keep their signature across a change from A549 to U2OS, and that is not the morphology of cell loss
+(\pilotMatchResidFourEight{} after removing every feature's within-plate dependence on cell count); where no plate position is
 shared, a line change keeps \lfKept{} of what survives a laboratory change. A change of laboratory removes a
 comparable share (\siteMatch{} against \lineMatch{} matching on the same \nCompoundsSiteLine{} compounds,
 laboratories subsampled to the pilot's depth); which loss is larger changes sign between defensible
@@ -79,8 +79,9 @@ control-well correction is therefore used throughout, and the all-well one is ke
 In the pilot, \pilotMatchTwoFour{} of compounds at 24 h and \pilotMatchFourEight{} at 48 h match their own
 signature in the other line (chance 5\%), median cosine \pilotCosFourEight{}. Compounds with little cell
 loss in both lines give \pilotMatchCountFourEight{}; regressing every feature on the cell-count proxy
-within plate leaves \pilotMatchResidFourEight{}, which is not separable from the residual same-position
-signal in this design. Tubulin binders, mitotic and receptor tyrosine kinase inhibitors transfer; receptor
+within plate, anchored at the plate's control count so that no plate-wide constant is introduced, leaves
+\pilotMatchResidFourEight{}; in the layout-free design a line change keeps \lfNcKeptCount{} of the
+noise-corrected signal after the same residualisation, against \lfNcKept{} without. Tubulin binders, mitotic and receptor tyrosine kinase inhibitors transfer; receptor
 and channel ligands do not. The strength of a compound's effect transfers with Spearman
 \pilotActivityRhoFourEight{} (partialled on cell count \pilotActivityPartialFourEight{}). At the guide
 level, the same CRISPR reagent transfers (cosine \guideSame{}, within-line ceiling \guideWithin{}) while a
@@ -101,7 +102,8 @@ plate position is shared, the pilot's U2OS against each JUMP laboratory versus t
 the same laboratories, gives \lfLabOnly{} against \lfLabLine{} matched (paired difference \lfDiff{} points,
 \lfDiffLo{} to \lfDiffHi{}): a line change keeps \lfKept{} of what survives a laboratory change, against
 \lfKeptShared{} of the within-line ceiling on the shared-layout pilot pair, so the line estimate is
-reproduced free of layout. The joint loss equals the
+reproduced free of layout; on the noise-corrected cosine the two designs agree exactly (\lfNcKept{} kept
+against \lfNcKeptShared{}; paired difference \lfNcDiff{}, \lfNcDiffLo{} to \lfNcDiffHi{}). The joint loss equals the
 product of the single losses (paired difference \multProduct{}) and not their minimum (\multMin{}). In
 EU-OPENSCREEN, identity matching for U2OS against HepG2 in one laboratory is \euLine{} against \euSite{}
 for HepG2 across four sites that share one plate set; column effects are not identifiable from its control
@@ -145,7 +147,7 @@ the pilot's A549, a new line in a new data set, it gives \zeroShot{} against \ze
 
 The magnitudes are the result: a change of cell line and a change of laboratory each remove most of a
 compound's morphological identity, their losses compose multiplicatively, and the part that survives a line
-change is mostly the morphology of arrested proliferation. Which loss is larger is not decided by these
+change is not reducible to the morphology of cell loss. Which loss is larger is not decided by these
 data, because the answer changes with the plate-position correction, and we say so. The laboratory loss is
 a measurement problem with a measurement solution, a bridge plate; the line loss is partly predictable from
 the other line's signature with a learned map or a nearest neighbour, and not yet from a basal descriptor

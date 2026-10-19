@@ -170,3 +170,27 @@ def test_control_only_polish_uses_controls_and_removes_row_effect():
     # with four control wells per row the row estimate is noisy (about 0.3 / sqrt(4) * 1.25), so the test
     # allows a residual of that order rather than exact removal
     assert abs(out.loc[out.Metadata_Well.str.startswith("A"), "f1"].median() - out.f1.median()) < 0.6
+
+
+def test_count_residualise_removes_linear_count_dependence_and_keeps_controls_at_zero():
+    rng = np.random.default_rng(3)
+    n = 200
+    cnt = rng.normal(100, 20, size=n)
+    neg = np.arange(n) % 5 == 0
+    f1 = 0.05 * (cnt - 100) + rng.normal(scale=0.1, size=n)
+    df = pd.DataFrame(
+        {
+            "Metadata_Plate": np.where(np.arange(n) < n // 2, "P1", "P2"),
+            "Metadata_is_negcon": neg,
+            "Metadata_cell_count_proxy": cnt,
+            "f1": f1 + 3.0,  # a plate-wide offset must not leak into the residual as a shared constant
+            "f2": rng.normal(size=n),
+        }
+    )
+    out = cc.count_residualise(df, ["f1", "f2"])
+    for plate in ("P1", "P2"):
+        m = (out.Metadata_Plate == plate).to_numpy()
+        assert abs(np.corrcoef(out.loc[m, "f1"], cnt[m])[0, 1]) < 0.1
+        # controls stay where they were (their median count is the anchor), up to noise
+        assert abs(out.loc[m & neg, "f1"].median() - df.loc[m & neg, "f1"].median()) < 0.3
+    assert np.allclose(out.f2.std(), df.f2.std(), rtol=0.1)

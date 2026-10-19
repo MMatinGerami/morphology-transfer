@@ -749,8 +749,22 @@ E5 (2026-10-19, post-hoc, specified after the third review). Two additions.
    specified; the paired statistics and intervals were not. Decision rule: if the fraction kept across the
    line (lab-and-line over lab-only) lies within 0.15 of the shared-layout pilot estimate (line matching
    over the within-line ceiling), the pilot estimate is taken as not layout-driven. Result: 0.67 against
-   0.60; paired difference -8.5 points (-11 to -6). Passed.
+   0.60; paired difference -8.5 points (-11 to -5). Passed. Noise-corrected cosine (ceiling-divided, from
+   `scripts/22`): kept 0.39 against 0.39 on the pilot pair; paired difference -0.15 (-0.19 to -0.11).
 2. The DMSO same-position control extended to the different-layout pairs (pilot vs each JUMP source), in
    features and in the aligned space; expected at chance. Result (depth-matched, 22 pairs): features 9%
    matched (chance 6%), cosine -0.01; aligned 11%, cosine 0.07. Passed: the aligner learns layout only
    where a layout is shared.
+
+E6 (2026-10-19). Count residualisation corrected (ADR-015). The inline residualisation in `scripts/02`
+(C9.4) and `scripts/34` subtracted slope times the full count and so left a plate-wide constant vector in
+every well; it was found when the same code applied to the Target-2 arms raised cosines while matching
+fell. Replaced by `cc.count_residualise` (slope times count minus the plate's control count; tested).
+Changed numbers: pilot compounds after residualisation 34% (24 h) and 32% (48 h), from 13 to 14%;
+knockouts 18% at both time points, from 9 to 10%; prediction decomposition unchanged (network gain 0.37
+against 0.39 reference). Changed claim: "mostly proliferation-related morphology" is withdrawn; the
+cross-line transfer of a third of compounds is not the morphology of cell loss. Layout-free design with
+the corrected residualisation: a line change keeps 0.38 of the noise-corrected signal (0.39 without);
+shared-layout pilot pair 0.42 (0.39 without). `scripts/22 --count-residualised` and `scripts/21`
+(count proxy from the object number of the raw Target-2 profiles, all 11 sources) added; Makefile
+updated.

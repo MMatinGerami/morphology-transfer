@@ -101,6 +101,36 @@ def main() -> None:
     ]
     print("line effect with no shared plate position (matching fraction, chance about 5%):")
     print(show.round(3).to_string(index=False))
+    # noise-corrected cosine version from scripts/22's per-compound table: nc_lab_pilot (pilot U2OS vs JUMP)
+    # against nc_site_x_line (pilot A549 vs JUMP), paired per compound; nc_line is the shared-layout pilot pair
+    nc_rows = []
+    for suffix, label in (("", "polished"), ("_countresid", "count_residualised")):
+        f = TABLES / f"stage_c_site_line_per_compound{tag}{suffix}.csv"
+        if not f.exists():
+            continue
+        d = pd.read_csv(f).dropna(subset=["nc_lab_pilot", "nc_site_x_line", "nc_line"])
+        blk = d.scaffold.fillna(d.ik14).to_numpy()
+        diff = cc.bootstrap_ci((d.nc_site_x_line - d.nc_lab_pilot).to_numpy(), blk)
+        nc_rows.append(
+            {
+                "features": label,
+                "nc_lab_only": float(d.nc_lab_pilot.median()),
+                "nc_lab_and_line": float(d.nc_site_x_line.median()),
+                "paired_diff_line": diff[0],
+                "ci_low": diff[1],
+                "ci_high": diff[2],
+                "fraction_kept_across_line": float(d.nc_site_x_line.median() / d.nc_lab_pilot.median()),
+                "nc_line_shared_layout": float(d.nc_line.median()),
+                "n_compounds": len(d),
+            }
+        )
+    if nc_rows:
+        nc = pd.DataFrame(nc_rows)
+        nc.to_csv(TABLES / f"stage_c_line_effect_layout_free_noise_corrected{tag}.csv", index=False)
+        print(
+            "noise-corrected cosine (ceiling-divided), layout-free arms against the shared-layout pilot pair:"
+        )
+        print(nc.round(3).to_string(index=False))
     # the shared-layout estimate for comparison: pilot line pair against its own within-line ceiling
     cf = pd.read_csv(TABLES / f"stage_c_harmonisation_ceiling_test_folds{tag}.csv")
     cf = cf[cf.space == "features"]

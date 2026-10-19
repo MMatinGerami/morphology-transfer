@@ -501,3 +501,35 @@ def match_rule(n_candidates: int, rate: float = 0.05) -> tuple[int, float]:
 def matches(rank: np.ndarray, n_candidates: int, rate: float = 0.05) -> np.ndarray:
     k, _ = match_rule(n_candidates, rate)
     return np.asarray(rank) <= k
+
+
+def count_residualise(
+    df: pd.DataFrame,
+    feats: list[str],
+    count_col: str = "Metadata_cell_count_proxy",
+    plate_col: str = "Metadata_Plate",
+    negcon_col: str | None = "Metadata_is_negcon",
+    min_wells: int = 10,
+) -> pd.DataFrame:
+    """Remove, within each plate, the part of every feature that is linear in the cell-count proxy.
+
+    The slope is fitted on all wells of the plate; what is subtracted is slope * (count - count0), where
+    count0 is the median count of the plate's negative-control wells (plate median if there are none).
+    Anchoring at the control count keeps the control wells near zero and adds no plate-wide constant, so
+    the residual signatures stay comparable across plates and contexts. Plates with fewer than
+    `min_wells` finite counts are left unchanged."""
+    out = df.copy()
+    X = np.array(out[feats].to_numpy(float), copy=True)
+    cnt = out[count_col].to_numpy(float)
+    neg = out[negcon_col].to_numpy(bool) if negcon_col and negcon_col in out else np.zeros(len(out), bool)
+    for _, idx in out.groupby(plate_col).indices.items():
+        c = cnt[idx]
+        ok = np.isfinite(c)
+        if ok.sum() < min_wells:
+            continue
+        c0 = np.nanmedian(c[neg[idx] & ok]) if (neg[idx] & ok).sum() >= 3 else np.nanmedian(c[ok])
+        Xd = np.c_[np.ones(ok.sum()), c[ok]]
+        beta = np.linalg.lstsq(Xd, X[idx][ok], rcond=None)[0]
+        X[idx[ok]] = X[idx][ok] - np.outer(c[ok] - c0, beta[1])
+    out[feats] = X
+    return out

@@ -201,6 +201,17 @@ def main() -> None:
     )
     line_u0 = float(fr[(fr.method == "U0_none") & (fr.pair_type == "line")].value.iloc[0])
     macros["lfKeptShared"] = num(line_u0 / pil.mean())
+    nc_lf = pd.read_csv(
+        T / "stage_c_line_effect_layout_free_noise_corrected_polished_depth4_ctrlpolish.csv"
+    ).set_index("features")
+    macros["lfNcKept"] = num(nc_lf.loc["polished", "fraction_kept_across_line"])
+    macros["lfNcKeptShared"] = num(nc_lf.loc["polished", "nc_line_shared_layout"])
+    macros["lfNcDiff"] = num(nc_lf.loc["polished", "paired_diff_line"])
+    macros["lfNcDiffLo"] = num(nc_lf.loc["polished", "ci_low"])
+    macros["lfNcDiffHi"] = num(nc_lf.loc["polished", "ci_high"])
+    if "count_residualised" in nc_lf.index:
+        macros["lfNcKeptCount"] = num(nc_lf.loc["count_residualised", "fraction_kept_across_line"])
+        macros["lfNcKeptSharedCount"] = num(nc_lf.loc["count_residualised", "nc_line_shared_layout"])
     # Stage D
     gl = pd.read_csv(T / "stage_d_guide_level_summary_ctrlpolish.csv")
     r96 = gl[(gl.time_h == 96) & (gl.subset == "all")].iloc[0]

@@ -68,12 +68,22 @@ def main() -> None:
         out.insert(4, "Metadata_JCP2022", df.Metadata_JCP2022.to_numpy())
         out.insert(5, "Metadata_ik14", df.Metadata_JCP2022.map(jcp_to_ik).to_numpy())
         out.insert(6, "Metadata_is_negcon", dmso.to_numpy())
-        if "Cells_Number_Object_Number" in df:
-            out.insert(
-                7,
-                "Metadata_cell_count_proxy",
-                df.Cells_Number_Object_Number.mul(2).sub(1).to_numpy(),
-            )
+        count_col = next(
+            (
+                c
+                for c in (
+                    "Cells_Number_Object_Number",
+                    "Cytoplasm_Number_Object_Number",
+                    "Nuclei_Number_Object_Number",
+                )
+                if c in df
+            ),
+            None,
+        )
+        if (
+            count_col is not None
+        ):  # same construction as the pilot proxy: per-well mean object number gives (n + 1) / 2
+            out.insert(7, "Metadata_cell_count_proxy", df[count_col].mul(2).sub(1).to_numpy())
         frames.append(out)
         feat_sets.append(set(np.array(feats)[ok]))
     panel = pd.concat(frames, ignore_index=True)

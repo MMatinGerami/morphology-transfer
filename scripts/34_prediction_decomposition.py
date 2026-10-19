@@ -86,15 +86,8 @@ def main():
     u2os = euos[euos.Metadata_Source == "FMP_U2OS"]
     hep = euos[euos.Metadata_Source == "FMP_HepG2"].copy()
     # count-residualised HepG2 profiles (within plate)
-    hep_res = hep.copy()
-    X = np.array(hep_res[feats].to_numpy(float), copy=True)
-    cnt = hep_res.Metadata_cell_count.to_numpy(float)
-    for idx in hep_res.groupby("Metadata_Plate").indices.values():
-        c = cnt[idx]
-        Xd = np.c_[np.ones(len(idx)), c]
-        beta = np.linalg.lstsq(Xd, X[idx], rcond=None)[0]
-        X[idx] = X[idx] - Xd @ beta + beta[0]
-    hep_res[feats] = X
+    # control-anchored residualisation (slope only, no plate-wide constant), see cc.count_residualise
+    hep_res = cc.count_residualise(hep, feats, count_col="Metadata_cell_count")
     iu, Xu = consensus(u2os, feats)
     ih, Xh = consensus(hep, feats)
     ihr, Xhr = consensus(hep_res, feats)

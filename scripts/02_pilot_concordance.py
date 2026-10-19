@@ -406,18 +406,8 @@ def main() -> None:
 
         # C9.4: residualise every feature on the cell-count proxy within plate, recompute Q2 and Q4
         for t in times:
-            dres = df.copy()
-            X = np.array(dres[feats].to_numpy(float), copy=True)
-            cnt = dres.Metadata_cell_count_proxy.to_numpy(float)
-            for _, idx in dres.groupby("Metadata_Plate").indices.items():
-                c = cnt[idx]
-                okc = np.isfinite(c)
-                if okc.sum() < 10:
-                    continue
-                Xd = np.c_[np.ones(okc.sum()), c[okc]]
-                beta = np.linalg.lstsq(Xd, X[idx][okc], rcond=None)[0]
-                X[idx[okc]] = X[idx][okc] - Xd @ beta + beta[0]
-            dres[feats] = X
+            # control-anchored: slope fitted per plate, slope * (count - control count) removed, no constant added
+            dres = cc.count_residualise(df, feats, negcon_col="is_negcon")
             a = dres[(dres.Metadata_Cell_type == "A549") & (dres.Metadata_Time == t) & dres.pert_id.notna()]
             u = dres[(dres.Metadata_Cell_type == "U2OS") & (dres.Metadata_Time == t) & dres.pert_id.notna()]
             rr = cc.cross_context(

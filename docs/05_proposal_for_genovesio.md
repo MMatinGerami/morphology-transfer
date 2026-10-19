@@ -20,8 +20,8 @@ after a plate-position correction estimated from control wells and calibrated on
 known to differ. Three independent strict reviews; every finding and fix is in the repository.
 
 1. **Inside one laboratory, a third of compounds keep their signature across a cell-line change** (37% at
-   24 h, 35% at 48 h; chance 5%), mostly through proliferation-related morphology (13% after regressing
-   every feature on cell count). Tubulin and kinase inhibitors transfer; receptor ligands do not.
+   24 h, 35% at 48 h; chance 5%), and that is not the morphology of cell loss (34% and 32% after removing each feature's
+   within-plate dependence on cell count; the count-matched subset gives the same). Tubulin and kinase inhibitors transfer; receptor ligands do not.
 2. **A laboratory change removes a comparable share** (27% vs 36% matching on the same 227 compounds,
    laboratories subsampled to the pilot's depth). Which loss is larger changes sign between defensible
    corrections, so I do not claim an ordering; the two losses compose multiplicatively. Where no plate

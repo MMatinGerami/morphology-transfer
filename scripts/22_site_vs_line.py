@@ -53,6 +53,11 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--polished", action="store_true")
     ap.add_argument(
+        "--count-residualised",
+        action="store_true",
+        help="regress every feature on the cell-count proxy within plate before any statistic",
+    )
+    ap.add_argument(
         "--depth-matched",
         action="store_true",
         help="subsample every JUMP source to 4 plates (the pilot's depth)",
@@ -64,6 +69,7 @@ def main():
         ("_polished" if args.polished else "")
         + ("_depth4" if args.depth_matched else "")
         + ("_ctrlpolish" if os.environ.get("MT_POLISH") == "control" else "")
+        + ("_countresid" if args.count_residualised else "")
     )
     n_boot = 300 if args.quick else 2000
     TABLES.mkdir(parents=True, exist_ok=True)
@@ -83,6 +89,13 @@ def main():
         panel = cc.polish_wells(panel, feats)
         pilot = cc.polish_wells(pilot, feats)
         print("position effects removed by per-plate median polish")
+    if args.count_residualised:
+        assert "Metadata_cell_count_proxy" in panel, (
+            "rebuild the panel with scripts/21 to get the count proxy"
+        )
+        panel = cc.count_residualise(panel, feats)
+        pilot = cc.count_residualise(pilot, feats)
+        print("every feature residualised on the cell-count proxy within plate")
     key = pd.read_csv(PROC / "stage_b" / "compounds.csv").set_index("ik14")
     scaf = key.scaffold
 
@@ -90,7 +103,7 @@ def main():
     if args.depth_matched:
         rng_d = np.random.default_rng(SEED)
         keep = []
-        for src, g in panel.groupby("Metadata_Source"):
+        for _src, g in panel.groupby("Metadata_Source"):
             plates = np.unique(g.Metadata_Plate)
             keep.extend(rng_d.permutation(plates)[:4])
         panel = panel[panel.Metadata_Plate.isin(keep)].reset_index(drop=True)

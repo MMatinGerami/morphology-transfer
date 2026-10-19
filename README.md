@@ -91,8 +91,11 @@ same compounds, laboratories, folds and criterion. Matching falls from 26% to 17
 -8.5 points (-11 to -5, scaffold-blocked; -9 over laboratories), the same without the failed source: a
 line change keeps 0.67 of what survives a laboratory change. The shared-layout pilot pair keeps 0.60 of
 its within-line ceiling, so the headline line estimate is reproduced where no position is shared, and
-the residual layout signal in the pilot does not drive it. In the aligned space the line change keeps
-0.76, the aligner's gain across a line being a few points.
+the residual layout signal in the pilot does not drive it. On the noise-corrected cosine (each arm divided
+by its replicate ceilings, `scripts/22` per-compound table) the agreement is closer still: the layout-free
+arms give 0.30 to 0.12 (paired -0.15, -0.19 to -0.11), a line change keeps 0.39, and the shared-layout
+pilot pair keeps 0.39 of its ceiling. In the aligned space the line change keeps 0.76 at the matching
+level, the aligner's gain across a line being a few points.
 
 Inside EU-OPENSCREEN (one consortium, one plate map, column effects not identifiable from its DMSO
 layout), identity matching for U2OS versus HepG2 in one laboratory is 11 to 17% against 26 to 41% for
@@ -107,13 +110,17 @@ Pilot, control polish (`scripts/02`, `03`, `05`, `06`):
 |---|---|---|
 | Matching, 24 h / 48 h (knockouts 96 / 144 h) | **37% / 35%** | 15% / 14% |
 | Count-matched subset (relative cell count 0.7 to 1.3 in both lines) | 32% / 27% | 10% / 12% |
-| After regressing every feature on the cell-count proxy within plate | **14% / 13%** | 9% / 10% |
+| After removing the within-plate linear dependence on the cell-count proxy (control-anchored) | **34% / 32%** | 18% / 18% |
 | Activity across lines: Spearman of mAP; partialled on cell count | 0.72; 0.61 / 0.48 | 0.25; 0.09 |
 
-A third of compounds keep their signature across the line change; most of that is proliferation-related
-morphology (after count residualisation 13% remain, against a same-position DMSO matching rate of about
-14% under control polish, so the count-independent remainder is not separable from the residual layout
-signal in this design). At 48 h, tubulin binders (4 of 4), mitotic kinase inhibitors (5 of 7) and receptor tyrosine
+A third of compounds keep their signature across the line change, and that is not the morphology of
+cell loss: removing the within-plate linear dependence of every feature on the cell-count proxy leaves
+34% and 32%, and the count-matched subset gives 32% and 27%. An earlier version of this README said 13%
+and "mostly proliferation-related"; that came from a residualisation that subtracted slope times the
+full count and so left a plate-wide constant in every well, which destroys discrimination (prereg E6,
+ADR-015). The corrected version subtracts slope times (count minus the plate's control count). The
+layout-free design of section 1 agrees: after residualisation a line change keeps 0.38 of the
+noise-corrected signal that survives a laboratory change, against 0.39 without. At 48 h, tubulin binders (4 of 4), mitotic kinase inhibitors (5 of 7) and receptor tyrosine
 kinase inhibitors (7 of 12) transfer; GPCR ligands (13 of 60) and ion-channel ligands (9 of 25) transfer
 less often (at 24 h: 23 of 60 and 7 of 25).
 Cross-line transfer correlates with the expression of the annotated target in the less-expressing line
@@ -225,14 +232,13 @@ than the real one. The simulator shares no code with the statistics.
 ## What this does and does not show
 
 Shown: inside one laboratory about a third of compounds keep their signature across a cell-line change,
-mostly through proliferation-related morphology; a laboratory change and a line change each remove most
+and that part is not the morphology of cell loss; a laboratory change and a line change each remove most
 of the signal and compose multiplicatively; knockout transfer is reagent-specific; across public datasets
 identity is near chance while activity transfers; a bridge plate with a supervised aligner recovers most
 of the laboratory loss on unseen compounds and a few points of the line loss; a learned map, or a nearest neighbour, predicts
 the other line far better than copying, with calibrated bounds.
 
-Not shown: which of the two losses is larger; a count-independent biological component in the pilot
-separable from the residual layout signal; transfer to a line never seen through a basal descriptor;
+Not shown: which of the two losses is larger; transfer to a line never seen through a basal descriptor;
 anything prospective. Limitations: the 302 Target compounds were chosen for activity in U2OS; EU-OS sites
 share one plate set and its DMSO layout prevents column correction; RxRx3's time point is unknown; the
 simulated laboratory effect is milder than real ones.

@@ -25,8 +25,8 @@ Last updated: 2026-10-19 (after the second review)
 ## Main findings (control-only position correction, one matching criterion)
 
 - Inside one laboratory about a third of compounds keep their signature across a cell-line change
-  (37% and 35% at 24 and 48 h); most of that is proliferation-related morphology (13 to 14% after
-  regressing on cell count, not separable from the residual layout signal); knockout transfer is
+  (37% and 35% at 24 and 48 h), and that is not the morphology of cell loss (34% and 32% after a
+  control-anchored count residualisation; the earlier 13% was a residualisation artefact, ADR-015); knockout transfer is
   reagent-specific (same guide 0.13, other guide 0.02 to 0.04, position null 0.02).
 - A laboratory change and a cell-line change each remove most of the signal (27% and 36% matching on
   the same 227 compounds, depth-matched) and compose multiplicatively; which is larger is not determined

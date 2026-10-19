@@ -68,3 +68,12 @@ a layout. The DMSO-in-aligner-space control (same-position DMSO wells, never tra
 aligned space) is now the required companion of every supervised line-change result; where it exceeds its
 value in the corrected features, the line-change number is reported as an upper bound and the
 different-layout pairs carry the claim.
+
+## ADR-015: count residualisation is control-anchored and lives in the library (2026-10-19)
+
+Every count residualisation uses `concordance.count_residualise`: per plate, the slope of each feature on
+the cell-count proxy is fitted on all wells and slope times (count minus the plate's control median
+count) is subtracted. The earlier inline form subtracted slope times the full count, which left a
+plate-wide constant in every well, inflated cosine, collapsed identity matching (13% in the pilot) and
+produced the withdrawn claim that cross-line transfer is mostly proliferation morphology. Corrected pilot
+values: 34% and 32% at 24 and 48 h.
